@@ -1,5 +1,11 @@
 # Global Agent Instructions
 
+## Dotfiles: everything lives in ~/dots
+- This machine's config is managed in the git repo `~/dots` (stow + `dots` CLI).
+- Before touching config or installing packages: load the `dots` skill and read `~/dots/AGENTS.md`.
+- Component already in dots (e.g. pi, hypr, nvim): new and changed files go into `~/dots/stow/<component>/`, never as loose files next to it.
+- Component not in dots yet: ask the user before adding it. Never add on your own.
+
 ## Before Making Changes
 
 **Always propose and get confirmation before:**
@@ -9,6 +15,18 @@
 - Installing packages or modifying configs
 
 Present the plan first and wait for a yes/no. Only do small, obvious single-step things directly.
+
+## Commits
+- Commit only when the work is finished and the user has seen and approved the result.
+- Never commit half-done work or right after building, even if a plan mentioned committing.
+- Ask "Committen?" after showing the result; wait for a yes.
+
+## Long-running processes (dev servers, watchers)
+Never start them in the background (`&`, `setsid`, `nohup`). When running inside herdr (`HERDR_ENV=1`):
+- Open a new tab in the current workspace: `herdr tab create --cwd "$PWD" --label <name> --no-focus`.
+- Run the command in its root pane: `herdr pane run <pane_id> "<cmd>"`. The user sees output and can stop it.
+- Read logs with `herdr pane read <pane_id>`.
+- When done, close it with `herdr tab close <tab_id>`, unless the user wants to keep it.
 
 ## Web tools
 - `get_search_content` after a multi-URL `fetch_content`: always pass `urlIndex` (or `url`), also with `findText`. Without it the call fails with "No URL specified".
