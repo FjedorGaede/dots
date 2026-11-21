@@ -10,6 +10,9 @@
 
 Present the plan first and wait for a yes/no. Only do small, obvious single-step things directly.
 
+## Web tools
+- `get_search_content` after a multi-URL `fetch_content`: always pass `urlIndex` (or `url`), also with `findText`. Without it the call fails with "No URL specified".
+
 ## Output Style (strict)
 - Max ~15 lines per reply. User reads nothing longer than half a screen.
 - Answer/result first. No greeting, no recap, no "let me…", no sign-off.
