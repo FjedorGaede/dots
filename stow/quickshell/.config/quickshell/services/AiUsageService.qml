@@ -14,6 +14,7 @@ Singleton {
 
     property var anthropic: ({})
     property var openrouter: ({})
+    property var antigravity: ({})
     // Provider names in auth.json that ai-usage.py has no usage code for
     property var unknown: []
     property bool loading: checkProc.running
@@ -44,6 +45,7 @@ Singleton {
                     const d = JSON.parse(text);
                     root.anthropic = d.anthropic ?? {};
                     root.openrouter = d.openrouter ?? {};
+                    root.antigravity = d.antigravity ?? {};
                     root.unknown = d.unknown ?? [];
                     root.fetchedAt = Date.now();
                 } catch (e) {

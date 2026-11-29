@@ -12,14 +12,16 @@ Rectangle {
 
     readonly property var a: AiUsageService.anthropic
     readonly property var o: AiUsageService.openrouter
+    readonly property var g: AiUsageService.antigravity
 
     // Only providers with credentials in Pi's auth.json are reported
     readonly property bool hasA: a.ok !== undefined
     readonly property bool hasO: o.ok !== undefined
+    readonly property bool hasG: g.ok !== undefined
 
     readonly property var unknown: AiUsageService.unknown
 
-    visible: hasA || hasO || unknown.length > 0
+    visible: hasA || hasO || hasG || unknown.length > 0
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 24
     radius: Theme.radius.lg
@@ -55,9 +57,14 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
-            StyledText { text: w.label; font.pixelSize: Theme.fontSize.md }
             StyledText {
+                text: w.label
+                font.pixelSize: Theme.fontSize.md
                 Layout.fillWidth: true
+                elide: Text.ElideRight
+            }
+            StyledText {
+                visible: !!w.win && !!w.win.resetsAt
                 horizontalAlignment: Text.AlignRight
                 text: w.win ? card.resetText(w.win.resetsAt) : ""
                 color: Theme.dimForeground
@@ -147,6 +154,40 @@ Rectangle {
                 : ""
             color: Theme.dimForeground
             font.pixelSize: Theme.fontSize.sm
+        }
+
+        Divider { visible: (card.hasA || card.hasO) && card.hasG; Layout.fillWidth: true }
+
+        // ── Antigravity (agy /usage) ──
+        RowLayout {
+            visible: card.hasG
+            Layout.fillWidth: true
+            StyledText {
+                text: "Antigravity"
+                font.pixelSize: Theme.fontSize.lg
+                font.bold: true
+            }
+            StyledText {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignRight
+                text: card.g.ok === false ? card.g.error
+                    : AiUsageService.loading ? "updating…" : ""
+                color: card.g.ok === false ? Theme.warning : Theme.dimForeground
+                font.pixelSize: Theme.fontSize.sm
+            }
+            GhostButton {
+                text: "↻"
+                enabled: !AiUsageService.loading
+                onClicked: AiUsageService.refresh(true)
+            }
+        }
+        Repeater {
+            model: card.g.ok === true && card.g.windows ? card.g.windows : []
+            delegate: Window {
+                required property var modelData
+                label: modelData.label
+                win: modelData
+            }
         }
 
         // ── Providers in auth.json that we cannot read usage for ──

@@ -96,5 +96,12 @@ Rectangle {
             contentColor: root.optional ? Theme.mainAccent : Theme.warning
             onClicked: root.run()
         }
+
+        GhostButton {
+            visible: root.done
+            exclusiveGrab: true
+            text: "Redo"
+            onClicked: root.run()
+        }
     }
 }

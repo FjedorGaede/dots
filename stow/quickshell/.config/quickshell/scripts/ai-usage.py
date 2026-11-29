@@ -10,16 +10,18 @@ auth.json, plus "unknown": [names in auth.json without usage support]; each one 
 """
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 
 AUTH = os.path.expanduser("~/.config/pi/agent/auth.json")
+AGY_BIN = os.path.expanduser("~/.local/bin/agy")
 
 
-def get(url, headers):
-    req = urllib.request.Request(url, headers=headers)
+def get(url, headers=None):
+    req = urllib.request.Request(url, headers=headers or {})
     with urllib.request.urlopen(req, timeout=15) as r:
         return json.load(r)
 
@@ -72,6 +74,26 @@ def openrouter(cred):
     }
 
 
+def antigravity():
+    raw = subprocess.check_output([AGY_BIN, "-p", "/usage"], text=True, timeout=15)
+    windows = []
+    for line in raw.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 4:
+            continue
+        group, kind, pct_str, reset = parts[0], parts[1], parts[2], parts[3]
+        rem = float(pct_str.rstrip("%"))
+        used = round(max(0.0, min(100.0, 100.0 - rem)), 1)
+        g = "Gemini" if "Gemini" in group else "Claude/GPT"
+        k = "Week" if "Weekly" in kind else "5h"
+        windows.append({
+            "label": f"{g} ({k})",
+            "percent": used,
+            "resetsAt": None if reset.startswith("1970-") else reset,
+        })
+    return {"ok": True, "windows": windows}
+
+
 def run(fn, cred):
     try:
         return fn(cred)
@@ -93,8 +115,12 @@ def main():
     for name, fn in providers.items():
         if auth.get(name):
             out[name] = run(fn, auth[name])
-    # Providers in auth.json we have no usage code for (shown as a warning)
-    out["unknown"] = sorted(n for n in auth if n not in providers)
+    if os.path.exists(AGY_BIN):
+        out["antigravity"] = run(lambda _: antigravity(), None)
+    # Providers in auth.json we have no usage code for (api_key-only google ignored)
+    out["unknown"] = sorted(
+        n for n in auth if n not in providers and n != "google"
+    )
     json.dump(out, sys.stdout)
 
 
