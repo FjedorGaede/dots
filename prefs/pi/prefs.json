@@ -1,0 +1,20 @@
+{
+  "compaction": {
+    "enabled": true,
+    "keepRecentTokens": 20000
+  },
+  "defaultModel": "claude-opus-5-5",
+  "defaultProvider": "claude-bridge",
+  "defaultThinkingLevel": "medium",
+  "doubleEscapeAction": "tree",
+  "extensions": [
+    "-builtin:mcp"
+  ],
+  "hideThinkingBlock": false,
+  "modelThinkingLevels": {
+    "claude-bridge/claude-opus-5-5": "medium"
+  },
+  "quietStartup": true,
+  "shellCommandPrefix": "export EDITOR=nvim",
+  "theme": "system"
+}

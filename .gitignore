@@ -12,6 +12,12 @@ stow/pi/.config/pi/agent/mcp-onboarding.json
 stow/pi/.config/pi/agent/pi-web-access/last-seen-version.json
 stow/pi/.config/pi/agent/web-search-cache/
 stow/pi/.config/pi/agent/mcp-last-seen-version.json
+stow/pi/.config/pi/agent/mcp-cache.json
+stow/pi/.config/pi/agent/mcp-npx-cache.json
+stow/pi/.config/pi/agent/mcp.json
+# settings.json holds machine-local packages/models (e.g. antigravity); shared
+# keys are synced via 'dots prefs pi' (prefs/pi/)
+stow/pi/.config/pi/agent/settings.json
 stow/pi/.config/pi/agent/trust.json
 # packages installed by pi (reinstallable)
 stow/pi/.config/pi/agent/git/
