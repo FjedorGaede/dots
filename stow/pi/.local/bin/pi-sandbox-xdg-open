@@ -1,0 +1,9 @@
+#!/bin/bash
+# xdg-open inside pi-sandbox (bound over /usr/bin/xdg-open).
+# http(s) links go through pi-sandbox's URL bridge to the host browser;
+# everything else falls back to the real xdg-open inside the sandbox.
+url="${1:-}"
+if [[ $# -eq 1 && $url =~ ^https?:// && -p "${PI_URL_FIFO:-}" ]]; then
+  printf '%s\n' "$url" | timeout 2 tee "$PI_URL_FIFO" >/dev/null && exit 0
+fi
+exec "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pi-xdg-open-real" "$@"

@@ -63,4 +63,36 @@ if [[ -n "${WAYLAND_DISPLAY:-}" && -S "$RUN/$WAYLAND_DISPLAY" ]]; then
   args+=(--ro-bind "$RUN/$WAYLAND_DISPLAY" "$RUN/$WAYLAND_DISPLAY")
 fi
 
+# URL bridge: pi may open http(s) links in the host browser, nothing else.
+# A listener outside the sandbox reads URLs from a FIFO; inside, xdg-open is
+# replaced by pi-sandbox-xdg-open, which writes to that FIFO. The listener
+# validates every line and rate-limits, then exits together with pi.
+OPEN_SHIM="$(dirname "$SELF")/pi-sandbox-xdg-open"
+if [[ -x "$OPEN_SHIM" && -x /usr/bin/xdg-open ]]; then
+  url_fifo="$RUN/pi-url.$$.fifo"
+  rm -f "$url_fifo"
+  if mkfifo -m 600 "$url_fifo"; then
+    pi_pid=$$   # becomes bwrap after exec below
+    (
+      set +e
+      trap 'rm -f "$url_fifo"' EXIT
+      exec 3<>"$url_fifo"   # read-write: never sees EOF
+      win=0 n=0
+      while kill -0 "$pi_pid" 2>/dev/null; do
+        IFS= read -r -t 5 -u 3 url || continue
+        [[ ${#url} -le 4096 && $url =~ ^https?://[^[:space:][:cntrl:]]+$ ]] || continue
+        if (( EPOCHSECONDS - win >= 60 )); then win=$EPOCHSECONDS n=0; fi
+        (( ++n <= 10 )) || continue   # max 10 links per minute
+        setsid -f xdg-open "$url" </dev/null >/dev/null 2>&1
+      done
+    ) </dev/null >/dev/null 2>&1 &
+    args+=(
+      --bind "$url_fifo" "$url_fifo"
+      --setenv PI_URL_FIFO "$url_fifo"
+      --ro-bind /usr/bin/xdg-open "$RUN/pi-xdg-open-real"   # before the overlay
+      --ro-bind "$OPEN_SHIM" /usr/bin/xdg-open
+    )
+  fi
+fi
+
 exec bwrap "${args[@]}" -- "$PI_BIN" "$@"
