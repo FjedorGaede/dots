@@ -22,6 +22,8 @@ args=(
   --unsetenv TMUX
   --unsetenv HYPRLAND_INSTANCE_SIGNATURE
   --setenv PI_SANDBOX 1
+  # Vivaldi in the sandbox can't see the host browser and steals its SingletonLock.
+  --setenv CHROME_CONFIG_HOME "$HOME/.local/share/pi-browser/sandbox-config"
   --die-with-parent
 )
 
