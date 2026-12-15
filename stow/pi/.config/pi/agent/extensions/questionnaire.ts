@@ -87,7 +87,7 @@ export default function questionnaire(pi: ExtensionAPI) {
 		name: "questionnaire",
 		label: "Questionnaire",
 		description:
-			"Ask the user one or more questions. Use for clarifying requirements, getting preferences, or confirming decisions. Supports three question types: single-select (options list, Enter to pick), multi-select (checkbox list, Space to toggle + Enter to confirm), and free-text (inline editor). For multiple questions, shows a tab-based interface with ←→ navigation. IMPORTANT: The user reads your normal text first, then the questionnaire. Any explanation, answer to the user's question, recommendation or context MUST be written as normal assistant text before this tool call, never inside prompt. Each prompt is one short question only.",
+			"Ask the user one or more questions. Use for clarifying requirements, getting preferences, or confirming decisions. Supports three question types: single-select (options list, Enter to pick), multi-select (checkbox list, Space to toggle + Enter to confirm), and free-text (inline editor). For multiple questions, shows a tab-based interface with ←→ navigation; the user may skip questions (reported as 'skipped'). IMPORTANT: The user reads your normal text first, then the questionnaire. Any explanation, answer to the user's question, recommendation or context MUST be written as normal assistant text before this tool call, never inside prompt. Each prompt is one short question only.",
 		parameters: QuestionnaireParams,
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
@@ -213,6 +213,19 @@ export default function questionnaire(pi: ExtensionAPI) {
 				};
 
 				function handleInput(data: string) {
+					// Ctrl+S: keep what is filled in, skip all remaining questions, submit
+					if (isMulti && matchesKey(data, Key.ctrl("s"))) {
+						const cur = currentQuestion();
+						if (inputMode && inputQuestionId) {
+							const typed = editor.getText().trim();
+							if (typed) saveAnswer(inputQuestionId, typed, typed, true);
+						} else if (cur?.multiSelect && (multiChecked.get(cur.id)?.size ?? 0) > 0) {
+							saveMultiAnswer(cur);
+						}
+						submit(false);
+						return;
+					}
+
 					// Input mode: route to editor
 					if (inputMode) {
 						if (matchesKey(data, Key.escape)) {
@@ -248,7 +261,8 @@ export default function questionnaire(pi: ExtensionAPI) {
 
 					// Submit tab
 					if (currentTab === questions.length) {
-						if (matchesKey(data, Key.enter) && allAnswered()) {
+						if (matchesKey(data, Key.enter)) {
+							// Unanswered questions count as skipped
 							submit(false);
 						} else if (matchesKey(data, Key.escape)) {
 							submit(true);
@@ -363,7 +377,7 @@ export default function questionnaire(pi: ExtensionAPI) {
 						const submitText = " ✓ Submit ";
 						const submitStyled = isSubmitTab
 							? theme.bg("selectedBg", theme.fg("text", submitText))
-							: theme.fg(canSubmit ? "success" : "dim", submitText);
+							: theme.fg(canSubmit ? "success" : "text", submitText);
 						tabs.push(`${submitStyled} →`);
 						add(` ${tabs.join("")}`);
 						lines.push("");
@@ -420,7 +434,7 @@ export default function questionnaire(pi: ExtensionAPI) {
 							add(` ${line}`);
 						}
 						lines.push("");
-						add(theme.fg("dim", " Enter to submit • Esc to cancel"));
+						add(theme.fg("dim", isMulti ? " Enter to submit • ^S skip rest • Esc to cancel" : " Enter to submit • Esc to cancel"));
 					} else if (currentTab === questions.length) {
 						add(theme.fg("accent", theme.bold(" Ready to submit")));
 						lines.push("");
@@ -429,18 +443,12 @@ export default function questionnaire(pi: ExtensionAPI) {
 							if (answer) {
 								const prefix = answer.wasCustom ? "(wrote) " : "";
 								add(`${theme.fg("muted", ` ${question.label}: `)}${theme.fg("text", prefix + answer.label)}`);
+							} else {
+								add(`${theme.fg("muted", ` ${question.label}: `)}${theme.fg("dim", "(skipped)")}`);
 							}
 						}
 						lines.push("");
-						if (allAnswered()) {
-							add(theme.fg("success", " Press Enter to submit"));
-						} else {
-							const missing = questions
-								.filter((q) => !answers.has(q.id))
-								.map((q) => q.label)
-								.join(", ");
-							add(theme.fg("warning", ` Unanswered: ${missing}`));
-						}
+						add(theme.fg("success", " Press Enter to submit"));
 					} else if (q) {
 						addWrapped(theme.fg("text", q.prompt));
 						lines.push("");
@@ -453,15 +461,15 @@ export default function questionnaire(pi: ExtensionAPI) {
 						let help: string;
 						if (q2?.freeText) {
 							help = isMulti
-								? " Tab/←→ navigate • start typing to answer • Esc cancel"
+								? " ←→ navigate • type to answer • ^S skip rest • Esc cancel"
 								: " Start typing to answer • Esc cancel";
 						} else if (q2?.multiSelect) {
 							help = isMulti
-								? " Tab/←→ navigate • ↑↓ move • Space toggle • Enter confirm • Esc cancel"
+								? " ←→ navigate • ↑↓ move • Space toggle • Enter confirm • ^S skip rest • Esc cancel"
 								: " ↑↓ move • Space toggle • Enter confirm • Esc cancel";
 						} else {
 							help = isMulti
-								? " Tab/←→ navigate • ↑↓ select • Enter confirm • Esc cancel"
+								? " ←→ navigate • ↑↓ select • Enter confirm • ^S skip rest • Esc cancel"
 								: " ↑↓ navigate • Enter select • Esc cancel";
 						}
 						add(theme.fg("dim", help));
@@ -488,6 +496,10 @@ export default function questionnaire(pi: ExtensionAPI) {
 				};
 			}
 
+			const skippedLines = questions
+				.filter((q) => !result.answers.some((a) => a.id === q.id))
+				.map((q) => `${q.label}: skipped by user (no answer)`);
+
 			const answerLines = result.answers.map((a) => {
 				const qLabel = questions.find((q) => q.id === a.id)?.label || a.id;
 				if (a.wasCustom) {
@@ -500,7 +512,7 @@ export default function questionnaire(pi: ExtensionAPI) {
 			});
 
 			return {
-				content: [{ type: "text", text: answerLines.join("\n") }],
+				content: [{ type: "text", text: [...answerLines, ...skippedLines].join("\n") }],
 				details: result,
 			};
 		},
@@ -542,6 +554,11 @@ export default function questionnaire(pi: ExtensionAPI) {
 				const display = a.index ? `${a.index}. ${a.label}` : a.label;
 				return `${theme.fg("success", "✓ ")}${theme.fg("accent", a.id)}: ${display}`;
 			});
+			for (const q of details.questions) {
+				if (!details.answers.some((a) => a.id === q.id)) {
+					lines.push(`${theme.fg("dim", "– ")}${theme.fg("accent", q.id)}: ${theme.fg("dim", "skipped")}`);
+				}
+			}
 			return new Text(lines.join("\n"), 0, 0);
 		},
 	});
