@@ -70,7 +70,7 @@ local function on_filetype(pattern, scan_fn)
             end)
             vim.api.nvim_create_autocmd({ 'TextChanged', 'InsertLeave' }, {
                 group = group,
-                buffer = buf,
+                buf = buf,
                 callback = debounced(buf, function(b)
                     if state.enabled then scan_fn(b) end
                 end),

@@ -24,12 +24,11 @@ vim.api.nvim_create_autocmd("BufReadPost", {
     end,
 })
 
--- Highlight yanked text
-vim.api.nvim_create_autocmd("TextYankPost", {
+-- Highlight yanked and pasted text
+vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
     group = vim.api.nvim_create_augroup("post_yank", { clear = true }),
-    pattern = "*",
     callback = function()
-        vim.highlight.on_yank({ timeout = 200, visual = true, higroup= "OnYank" })
+        vim.hl.hl_op({ timeout = 200, higroup = "OnYank" })
     end,
 })
 
@@ -43,7 +42,8 @@ vim.api.nvim_create_autocmd("User", {
 -- Trim trailing whitespace and extra blank lines at end of file on save
 vim.api.nvim_create_autocmd("BufWritePre", {
     group = vim.api.nvim_create_augroup("mini_trailspace_auto_trim", { clear = true }),
-    callback = function()
+    callback = function(args)
+        if not vim.bo[args.buf].modifiable then return end
         MiniTrailspace.trim()
         MiniTrailspace.trim_last_lines()
     end,

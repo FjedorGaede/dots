@@ -40,7 +40,7 @@ function M.locations_to_items(locations)
         local uri = loc.uri or loc.targetUri
         local range = loc.range or loc.targetSelectionRange
         if uri and range and range.start then
-            local fname = vim.uri_to_fname(uri)
+            local fname = vim.uri.to_fname(uri)
             local lnum = range.start.line + 1
             local col = range.start.character + 1
             local text = ""

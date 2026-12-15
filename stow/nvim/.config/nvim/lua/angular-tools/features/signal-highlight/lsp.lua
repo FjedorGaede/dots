@@ -89,7 +89,7 @@ local function definition_is_signal(loc)
     local uri = loc.uri or loc.targetUri
     local range = loc.range or loc.targetSelectionRange
     if not uri or not range then return false end
-    local path = vim.uri_to_fname(uri)
+    local path = vim.uri.to_fname(uri)
     local f = io.open(path, 'r')
     if not f then return false end
     local lineno, text = range.start.line + 1, nil
@@ -233,7 +233,7 @@ local function inspect_definition(dresult)
     for _, loc in ipairs(locs) do
         local uri = loc.uri or loc.targetUri
         if uri and not file then
-            file = vim.uri_to_fname(uri)
+            file = vim.uri.to_fname(uri)
         end
         if definition_is_signal(loc) then
             is_signal = true
@@ -254,8 +254,8 @@ function M.verify_candidates(buf, candidates)
         hover_cache[buf] = cache
     end
     local tick = vim.api.nvim_buf_get_changedtick(buf)
-    local uri = vim.uri_from_bufnr(buf)
-    local current_file = vim.uri_to_fname(uri)
+    local uri = vim.uri.from_buf(buf)
+    local current_file = vim.uri.to_fname(uri)
     local cycle = cycles[buf]
 
     for _, cand in ipairs(candidates) do

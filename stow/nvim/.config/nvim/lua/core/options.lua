@@ -27,6 +27,7 @@ opts.showmode = false -- Don't show mode in command line (statusline already sho
 opts.cmdheight = 0 -- Hide command line when not in use
 opts.winborder = "single" -- Default window border for all
 vim.opt.shortmess:append("W") -- Should surpress write message in command line
+opts.updatetime = 250 -- CursorHold delay; diagnostics current_line waits for it (0.13)
 
 -- Folding: native, see core/folding.lua
 require("core.folding")
