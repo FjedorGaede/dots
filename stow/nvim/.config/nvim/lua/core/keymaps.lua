@@ -116,6 +116,44 @@ nmap("<leader>ti", function()
   vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
 end, "[T]oggle [I]nlay Hints")
 
+-- Multicursor (native, 0.13): like WebStorm's Alt+J. Each press puts a cursor
+-- on the current word and jumps to its next occurrence. Then e.g. `ciw` edits
+-- all of them. <Esc> (or CTRL-L) clears the cursors.
+local mc_ns = vim.api.nvim_create_namespace("nvim.multicursor")
+nmap("<C-n>", function()
+    if vim.v.cascading == 1 then return end -- don't replay at the other cursors
+    local word = vim.fn.expand("<cword>")
+    if word == "" then return end
+    local pat = "\\V\\<" .. vim.fn.escape(word, "\\") .. "\\>"
+    vim.fn.search(pat, "bcW") -- to word start, so all cursors share the offset
+    local start = vim.api.nvim_win_get_cursor(0)
+    local is_first = #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, { limit = 1 }) == 0
+    local id = vim.api.nvim_buf_set_extmark(0, mc_ns, start[1] - 1, start[2], {})
+    if is_first then vim.b.mc_first = id end -- <Esc> returns here
+    while true do -- next match that has no cursor yet
+        local l, c = unpack(vim.fn.searchpos(pat, "w"))
+        if l == 0 or (l == start[1] and c - 1 == start[2]) then
+            return vim.notify("All occurrences have a cursor")
+        end
+        if #vim.api.nvim_buf_get_extmarks(0, mc_ns, { l - 1, c - 1 }, { l - 1, c - 1 }, {}) == 0 then break end
+    end
+    vim.bo.follow = true -- j/k/w/… move all cursors, not only the primary
+end, "Multicursor: add next occurrence")
+
+-- <Esc> in Normal mode ends the multicursor session
+nmap("<Esc>", function()
+    if vim.v.cascading == 1 then return end
+    local first = vim.b.mc_first
+    if first then
+        local pos = vim.api.nvim_buf_get_extmark_by_id(0, mc_ns, first, {})
+        vim.api.nvim_buf_clear_namespace(0, mc_ns, 0, -1)
+        if pos[1] then vim.api.nvim_win_set_cursor(0, { pos[1] + 1, pos[2] }) end
+        vim.b.mc_first = nil
+    else
+        vim.api.nvim_buf_clear_namespace(0, mc_ns, 0, -1)
+    end
+end, "Clear multicursors, back to the first one")
+
 -- Undotree --
 vim.cmd("packadd nvim.undotree")
 vim.keymap.set("n", "<leader>u", require("undotree").open)
