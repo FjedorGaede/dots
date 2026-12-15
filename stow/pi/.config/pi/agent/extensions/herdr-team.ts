@@ -91,8 +91,10 @@ export default function herdrTeam(pi: ExtensionAPI) {
 		return r.code === 0 && r.stdout.trim() === "true";
 	}
 
-	async function spawn(task: string, cwd: string, name?: string, worktree?: boolean) {
+	async function spawn(task: string, cwd: string, name?: string, worktree?: boolean, model?: string) {
 		name = name || await autoName(task);
+		const m = model?.trim();
+		if (m && /\s/.test(m)) throw new Error(`Invalid model "${m}": must not contain whitespace.`);
 		const env = ["--env", `PI_PARENT_AGENT=${self}`, "--env", `PI_AGENT_NAME=${name}`];
 		let pane: string, place: string, note = "";
 		if (worktree ?? (orchestrator && await isGitRepo(cwd))) {
@@ -118,8 +120,8 @@ export default function herdrTeam(pi: ExtensionAPI) {
 		// herdr refuses multi-line/quoted shell args, so hand the task over as an @file.
 		const taskFile = join(TASKS, `${name}-${Date.now()}.md`);
 		writeFileSync(taskFile, prompt);
-		await herdr(["agent", "start", name, "--kind", "pi", "--pane", pane, "--timeout", "60000", "--", `@${taskFile}`]);
-		return `Spawned "${name}" in ${place}. It will report back via message.`;
+		await herdr(["agent", "start", name, "--kind", "pi", "--pane", pane, "--timeout", "60000", "--", ...(m ? ["--model", m] : []), `@${taskFile}`]);
+		return `Spawned "${name}" in ${place}${m ? ` (${m})` : ""}. It will report back via message.`;
 	}
 
 	// ---- Orchestrator mode: role prompt every turn, no edit/write. Survives compaction and resume.
@@ -174,8 +176,28 @@ export default function herdrTeam(pi: ExtensionAPI) {
 			name: Type.Optional(Type.String({ description: "Optional short name [a-z][a-z0-9_-]{0,31}; auto-picked if omitted" })),
 			cwd: Type.Optional(Type.String({ description: "Working directory (default: current)" })),
 			worktree: Type.Optional(Type.Boolean({ description: "Own git worktree + workspace. Default: on in orchestrator mode inside a git repo" })),
+			model: Type.Optional(Type.String({ description: "Optional model override in provider/id[:thinking] format (e.g. antigravity/gemini-4-neon). Omit for default." })),
 		}),
-		execute: (_id, p, _signal, _onUpdate, ctx) => run(() => spawn(p.task, p.cwd ?? ctx.cwd, p.name, p.worktree)),
+		execute: (_id, p, _signal, _onUpdate, ctx) => run(() => spawn(p.task, p.cwd ?? ctx.cwd, p.name, p.worktree, p.model)),
+	});
+
+	pi.registerTool({
+		name: "provider_usage",
+		label: "Provider Usage",
+		description: "Check current AI provider usage/limits (Anthropic, Antigravity/Gemini, OpenRouter) and configured models. Call before spawning agents to decide whether to use another provider.",
+		parameters: Type.Object({}),
+		execute: () => run(async () => {
+			const script = join(homedir(), ".config/quickshell/scripts/ai-usage.py");
+			const r = await pi.exec("python3", ["-I", script], { timeout: 20_000 });
+			if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || "ai-usage.py failed");
+			const usage = JSON.parse(r.stdout);
+			let settings: any = {};
+			try { settings = JSON.parse(readFileSync(join(homedir(), ".config/pi/agent/settings.json"), "utf8")); } catch { /* ignore */ }
+			const defaultModel = settings.defaultProvider && settings.defaultModel
+				? `${settings.defaultProvider}/${settings.defaultModel}`
+				: settings.defaultModel ?? null;
+			return JSON.stringify({ defaultModel, enabledModels: settings.enabledModels ?? [], usage });
+		}),
 	});
 
 	pi.registerTool({
