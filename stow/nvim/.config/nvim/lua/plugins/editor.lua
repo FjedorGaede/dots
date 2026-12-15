@@ -140,29 +140,16 @@ local setup_treesitter = function()
         "scss",
     }
 
-    local config = require("nvim-treesitter.config")
-
-	local already_installed = config.get_installed()
-	local parsers_to_install = {}
-
-	for _, parser in ipairs(ensure_installed) do
-		if not vim.tbl_contains(already_installed, parser) then
-			table.insert(parsers_to_install, parser)
-		end
-	end
-
-	if #parsers_to_install > 0 then
-		TreeSitter.install(parsers_to_install)
-	end
+    -- install() skips parsers that are already installed
+    TreeSitter.install(ensure_installed)
 
 	local group = vim.api.nvim_create_augroup("TreeSitterConfig", { clear = true })
 	vim.api.nvim_create_autocmd("FileType", {
 		group = group,
 		callback = function(args)
-			local has_ts = vim.list_contains(TreeSitter.get_installed(), vim.treesitter.language.get_lang(args.match))
-			if has_ts then
-				vim.treesitter.start(args.buf)
-			end
+			-- pcall: also covers parsers bundled with nvim (diff, query, …),
+			-- which nvim-treesitter's get_installed() doesn't list
+			local has_ts = pcall(vim.treesitter.start, args.buf)
 			require("core.folding").attach(args.buf, has_ts)
 		end,
 	})
