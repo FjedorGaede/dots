@@ -159,50 +159,15 @@ local setup_treesitter = function()
 	vim.api.nvim_create_autocmd("FileType", {
 		group = group,
 		callback = function(args)
-			if vim.list_contains(TreeSitter.get_installed(), vim.treesitter.language.get_lang(args.match)) then
+			local has_ts = vim.list_contains(TreeSitter.get_installed(), vim.treesitter.language.get_lang(args.match))
+			if has_ts then
 				vim.treesitter.start(args.buf)
 			end
+			require("core.folding").attach(args.buf, has_ts)
 		end,
 	})
 end
 
 setup_treesitter()
-
--- ## Setup nvim-ufo (folding) ## --
--- NOTE: vibe coded, might need some supervision but works ok for now
-
-addPackage("kevinhwang91/nvim-ufo", "kevinhwang91/promise-async")
-
-require("ufo").setup({
-    provider_selector = function()
-        return { "treesitter", "indent" }
-    end,
-    fold_virt_text_handler = function(virtText, lnum, endLnum, width, truncate)
-        local suffix = ("  ··· %d lines  "):format(endLnum - lnum)
-        local endLine = vim.fn.getline(endLnum):match("^%s*(.-)%s*$")
-        local sufWidth = vim.fn.strdisplaywidth(suffix) + vim.fn.strdisplaywidth(endLine)
-        local targetWidth = width - sufWidth
-        local curWidth = 0
-        local newVirtText = {}
-        for _, chunk in ipairs(virtText) do
-            local chunkText = chunk[1]
-            local chunkWidth = vim.fn.strdisplaywidth(chunkText)
-            if curWidth + chunkWidth <= targetWidth then
-                table.insert(newVirtText, chunk)
-            else
-                table.insert(newVirtText, { truncate(chunkText, targetWidth - curWidth), chunk[2] })
-                break
-            end
-            curWidth = curWidth + chunkWidth
-        end
-        table.insert(newVirtText, { suffix, "Comment" })
-        table.insert(newVirtText, { endLine, "Normal" })
-        return newVirtText
-    end,
-})
-
-vim.keymap.set("n", "zR", require("ufo").openAllFolds, { desc = "Open all folds" })
-vim.keymap.set("n", "zM", require("ufo").closeAllFolds, { desc = "Close all folds" })
-vim.keymap.set("n", "zp", require("ufo").peekFoldedLinesUnderCursor, { desc = "Peek fold" })
 
 return {}

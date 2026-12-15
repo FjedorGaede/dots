@@ -39,5 +39,5 @@ https://github.com/cbochs/grapple.nvim
 - [ ] better refacoing in code actinos like extract method etc
 - [ ] write on save to the bottom line is back...
 - [ ] Have the number of search results next to the searchr esult
-- [ ] Properly setup ufo folding
+- [x] Properly setup folding (native, core/folding.lua)
 

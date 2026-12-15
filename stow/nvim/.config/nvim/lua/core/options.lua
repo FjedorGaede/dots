@@ -28,10 +28,8 @@ opts.cmdheight = 0 -- Hide command line when not in use
 opts.winborder = "single" -- Default window border for all
 vim.opt.shortmess:append("W") -- Should surpress write message in command line
 
--- Folding: managed by nvim-ufo (see plugins/editor.lua)
-vim.opt.foldlevel = 99
-vim.opt.foldlevelstart = 99
-vim.opt.foldenable = true
+-- Folding: native, see core/folding.lua
+require("core.folding")
 
 opts.fixendofline = true -- Always ensure a final newline on save
 

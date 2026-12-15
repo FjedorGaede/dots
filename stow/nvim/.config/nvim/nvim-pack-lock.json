@@ -162,14 +162,6 @@
       "rev": "544320a9cf5d6bf539ec1cc54d393064015670c4",
       "src": "git@github.com:nvim-treesitter/nvim-treesitter"
     },
-    "nvim-ufo": {
-      "rev": "ab3eb124062422d276fae49e0dd63b3ad1062cfc",
-      "src": "git@github.com:kevinhwang91/nvim-ufo"
-    },
-    "promise-async": {
-      "rev": "119e8961014c9bfaf1487bf3c2a393d254f337e2",
-      "src": "git@github.com:kevinhwang91/promise-async"
-    },
     "snacks.nvim": {
       "rev": "fe7cfe9800a182274d0f868a74b7263b8c0c020b",
       "src": "git@github.com:folke/snacks.nvim"
