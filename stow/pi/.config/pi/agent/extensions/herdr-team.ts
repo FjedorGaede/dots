@@ -13,10 +13,13 @@ import { Type } from "typebox";
 const text = (t: string, isError = false) => ({ content: [{ type: "text" as const, text: t }], details: {}, isError });
 
 export default function herdrTeam(pi: ExtensionAPI) {
+	// Registered before the herdr check so `pi --orchestrator` never fails as an unknown flag.
+	pi.registerFlag("orchestrator", { description: "Start as orchestrator: delegate work to agents in own worktrees", type: "boolean", default: false });
 	if (process.env.HERDR_ENV !== "1") return;
 	const self = process.env.HERDR_PANE_ID ?? "";
 	const parent = process.env.PI_PARENT_AGENT; // set for spawned children
-	const spawned = new Set<string>(); // names this session created; only these may be closed
+	// Names this session created; only these may be closed. workspace is set for worktree agents.
+	const spawned = new Map<string, { tab?: string; workspace?: string; path?: string }>();
 
 	const INBOX = join(homedir(), ".cache/pi-herdr/inbox");
 	const inboxFile = (pane: string) => join(INBOX, `${pane.replace(/[^\w-]/g, "_")}.jsonl`);
@@ -46,6 +49,7 @@ export default function herdrTeam(pi: ExtensionAPI) {
 	let ctx: ExtensionContext | undefined;
 	pi.on("session_start", (_e, c) => {
 		ctx = c;
+		restoreMode(c);
 		watcher?.close();
 		watcher = watch(INBOX, (_e, f) => { if (f && join(INBOX, f) === mine) drain(); });
 		drain();
@@ -73,20 +77,73 @@ export default function herdrTeam(pi: ExtensionAPI) {
 		return name;
 	}
 
-	async function spawn(task: string, cwd: string, name?: string) {
+	async function isGitRepo(cwd: string) {
+		const r = await pi.exec("git", ["-C", cwd, "rev-parse", "--is-inside-work-tree"]);
+		return r.code === 0 && r.stdout.trim() === "true";
+	}
+
+	async function spawn(task: string, cwd: string, name?: string, worktree?: boolean) {
 		name = name || await autoName(task);
-		const tab = await herdr(["tab", "create", "--label", name, "--cwd", cwd, "--no-focus",
-			"--workspace", process.env.HERDR_WORKSPACE_ID ?? "", "--env", `PI_PARENT_AGENT=${self}`, "--env", `PI_AGENT_NAME=${name}`]);
-		const pane = tab.result.root_pane.pane_id;
+		const env = ["--env", `PI_PARENT_AGENT=${self}`, "--env", `PI_AGENT_NAME=${name}`];
+		let pane: string, where: string, note = "";
+		if (worktree ?? (orchestrator && await isGitRepo(cwd))) {
+			// Own git worktree + herdr workspace on branch pi/<name>. worktree create can't set env,
+			// so open a tab with env in the new workspace and drop the empty root tab.
+			const wt = await herdr(["worktree", "create", "--cwd", cwd, "--branch", `pi/${name}`, "--label", name, "--no-focus"]);
+			const ws = wt.result.workspace.workspace_id, path = wt.result.worktree.path;
+			const tab = await herdr(["tab", "create", "--workspace", ws, "--label", name, "--cwd", path, "--no-focus", ...env]);
+			await herdr(["tab", "close", wt.result.tab.tab_id]).catch(() => {});
+			pane = tab.result.root_pane.pane_id;
+			spawned.set(name, { workspace: ws, path });
+			where = `workspace ${ws}, worktree ${path} (branch pi/${name})`;
+			note = ` You work in your own git worktree ${path} on branch pi/${name}. Stay inside it. Do not merge or push.`;
+		} else {
+			const tab = await herdr(["tab", "create", "--label", name, "--cwd", cwd, "--no-focus",
+				"--workspace", process.env.HERDR_WORKSPACE_ID ?? "", ...env]);
+			pane = tab.result.root_pane.pane_id;
+			spawned.set(name, { tab: tab.result.tab.tab_id });
+			where = `tab ${tab.result.tab.tab_id}`;
+		}
 		// Task is passed as pi's initial-prompt argument, so nothing is typed into the editor.
-		const prompt = `${task}\n\n(You were spawned by another pi agent. When done or blocked, report back with the message_agent tool to target "${self}". Keep the report short.)`;
+		const prompt = `${task}\n\n(You were spawned by another pi agent.${note} When done or blocked, report back with the message_agent tool to target "${self}". Keep the report short.)`;
 		// herdr refuses multi-line/quoted shell args, so hand the task over as an @file.
 		const taskFile = join(TASKS, `${name}-${Date.now()}.md`);
 		writeFileSync(taskFile, prompt);
 		await herdr(["agent", "start", name, "--kind", "pi", "--pane", pane, "--timeout", "60000", "--", `@${taskFile}`]);
-		spawned.add(name);
-		return `Spawned "${name}" in tab ${tab.result.tab.tab_id}. It will report back via message.`;
+		return `Spawned "${name}" in ${where}. It will report back via message.`;
 	}
+
+	// ---- Orchestrator mode: role prompt every turn, no edit/write. Survives compaction and resume.
+	const ROLE = join(homedir(), ".config/pi/agent/roles/orchestrator.md");
+	let orchestrator = false;
+	function setMode(on: boolean, c?: ExtensionContext) {
+		orchestrator = on;
+		c?.ui.setStatus("orchestrator", on && c ? c.ui.theme.fg("accent", "● orchestrator") : undefined);
+	}
+	function restoreMode(c: ExtensionContext) {
+		let on = pi.getFlag("orchestrator") === true;
+		for (const e of c.sessionManager.getBranch() as any[])
+			if (e.type === "custom" && e.customType === "orchestrator-mode") on = !!e.data?.on;
+		setMode(on, c);
+	}
+	pi.on("session_tree", (_e, c) => restoreMode(c));
+	pi.registerCommand("orchestrator", {
+		description: "Toggle orchestrator mode (delegate everything to agents in own worktrees)",
+		handler: async (_args, c) => {
+			setMode(!orchestrator, c);
+			pi.appendEntry("orchestrator-mode", { on: orchestrator });
+			c.ui.notify(`Orchestrator mode ${orchestrator ? "on" : "off"}`, "info");
+		},
+	});
+	pi.on("before_agent_start", (e) => {
+		if (!orchestrator) return;
+		const role = existsSync(ROLE) ? readFileSync(ROLE, "utf8") : "You are an orchestrator. Delegate all work with spawn_agent; do not edit files.";
+		e.systemPromptOptions.sections["orchestrator-role"] = role;
+	});
+	pi.on("tool_call", (e) => {
+		if (orchestrator && (e.toolName === "edit" || e.toolName === "write"))
+			return { block: true, reason: "Orchestrator mode: do not edit files yourself. Delegate with spawn_agent." };
+	});
 
 	pi.registerCommand("delegate", {
 		description: "Send a task to a new pi agent in its own herdr tab (name is picked automatically)",
@@ -102,13 +159,14 @@ export default function herdrTeam(pi: ExtensionAPI) {
 	pi.registerTool({
 		name: "spawn_agent",
 		label: "Spawn Agent",
-		description: "Start a new pi agent in its own herdr tab and give it a task. Use only when the user asks to delegate / send off another agent. Returns immediately; the child reports back via message_agent.",
+		description: "Start a new pi agent and give it a task. Default: own herdr tab; in orchestrator mode inside a git repo: own worktree + workspace (branch pi/<name>). Use only when the user asks to delegate, or in orchestrator mode. Returns immediately; the child reports back via message_agent.",
 		parameters: Type.Object({
 			task: Type.String({ description: "Self-contained task for the child agent" }),
 			name: Type.Optional(Type.String({ description: "Optional short name [a-z][a-z0-9_-]{0,31}; auto-picked if omitted" })),
 			cwd: Type.Optional(Type.String({ description: "Working directory (default: current)" })),
+			worktree: Type.Optional(Type.Boolean({ description: "Own git worktree + workspace. Default: on in orchestrator mode inside a git repo" })),
 		}),
-		execute: (_id, p, _signal, _onUpdate, ctx) => run(() => spawn(p.task, p.cwd ?? ctx.cwd, p.name)),
+		execute: (_id, p, _signal, _onUpdate, ctx) => run(() => spawn(p.task, p.cwd ?? ctx.cwd, p.name, p.worktree)),
 	});
 
 	pi.registerTool({
@@ -147,10 +205,16 @@ export default function herdrTeam(pi: ExtensionAPI) {
 	pi.registerTool({
 		name: "close_agent",
 		label: "Close Agent",
-		description: "Close the tab of an agent this session spawned. Only on the user's request or when the child reported it is done and the user agreed.",
+		description: "Close the tab/workspace of an agent this session spawned. A worktree stays on disk (with its branch). Only on the user's request or when the child reported it is done and the user agreed.",
 		parameters: Type.Object({ name: Type.String() }),
 		execute: (_id, p) => run(async () => {
-			if (!spawned.has(p.name)) throw new Error(`"${p.name}" was not spawned by this session; not closing.`);
+			const s = spawned.get(p.name);
+			if (!s) throw new Error(`"${p.name}" was not spawned by this session; not closing.`);
+			if (s.workspace) {
+				await herdr(["workspace", "close", s.workspace]);
+				spawned.delete(p.name);
+				return `Closed ${p.name} (workspace ${s.workspace}). Worktree kept: ${s.path} (branch pi/${p.name}).`;
+			}
 			const a = await herdr(["agent", "get", p.name]);
 			const tabId = a.result?.agent?.tab_id ?? a.result?.tab_id;
 			if (!tabId) throw new Error(`No tab found for "${p.name}".`);
