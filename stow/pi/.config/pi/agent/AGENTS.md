@@ -21,6 +21,11 @@ Present the plan first and wait for a yes/no. Only do small, obvious single-step
 - Never commit half-done work or right after building, even if a plan mentioned committing.
 - Ask "Committen?" after showing the result; wait for a yes.
 
+## Tickets: Won't Do (Kaneo)
+- Ticket dropped or shelved: move it to column `won-t-do` if the project has it (`kaneo_list_project_columns`).
+- No such column: status `done`.
+- Always add a comment: "Won't Do: <reason>".
+
 ## Long-running processes (dev servers, watchers)
 Never start them in the background (`&`, `setsid`, `nohup`). When running inside herdr (`HERDR_ENV=1`):
 - Open a new tab in the current workspace: `herdr tab create --cwd "$PWD" --label <name> --no-focus`.
