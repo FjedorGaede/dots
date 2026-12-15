@@ -61,6 +61,15 @@ export default function herdrTeam(pi: ExtensionAPI) {
 		if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
 		return r.stdout.trim() ? JSON.parse(r.stdout) : {};
 	}
+	// Human-readable place of a pane: workspace + tab labels, never raw ids like wJ:p2.
+	async function where(pane: string) {
+		try {
+			const p = (await herdr(["pane", "get", pane])).result.pane;
+			const ws = ((await herdr(["workspace", "list"])).result.workspaces ?? []).find((w: any) => w.workspace_id === p.workspace_id);
+			const tab = ((await herdr(["tab", "list"])).result.tabs ?? []).find((t: any) => t.tab_id === p.tab_id);
+			return `workspace "${ws?.label ?? "?"}", tab "${tab?.label ?? "?"}"`;
+		} catch { return "unknown place"; }
+	}
 	const run = async (fn: () => Promise<string>) => {
 		try { return text(await fn()); } catch (e) { return text(String(e instanceof Error ? e.message : e), true); }
 	};
@@ -85,7 +94,7 @@ export default function herdrTeam(pi: ExtensionAPI) {
 	async function spawn(task: string, cwd: string, name?: string, worktree?: boolean) {
 		name = name || await autoName(task);
 		const env = ["--env", `PI_PARENT_AGENT=${self}`, "--env", `PI_AGENT_NAME=${name}`];
-		let pane: string, where: string, note = "";
+		let pane: string, place: string, note = "";
 		if (worktree ?? (orchestrator && await isGitRepo(cwd))) {
 			// Own git worktree + herdr workspace on branch pi/<name>. worktree create can't set env,
 			// so open a tab with env in the new workspace and drop the empty root tab.
@@ -95,22 +104,22 @@ export default function herdrTeam(pi: ExtensionAPI) {
 			await herdr(["tab", "close", wt.result.tab.tab_id]).catch(() => {});
 			pane = tab.result.root_pane.pane_id;
 			spawned.set(name, { workspace: ws, path });
-			where = `workspace ${ws}, worktree ${path} (branch pi/${name})`;
+			place = `workspace "${name}", worktree ${path} (branch pi/${name})`;
 			note = ` You work in your own git worktree ${path} on branch pi/${name}. Stay inside it. Do not merge or push.`;
 		} else {
 			const tab = await herdr(["tab", "create", "--label", name, "--cwd", cwd, "--no-focus",
 				"--workspace", process.env.HERDR_WORKSPACE_ID ?? "", ...env]);
 			pane = tab.result.root_pane.pane_id;
 			spawned.set(name, { tab: tab.result.tab.tab_id });
-			where = `tab ${tab.result.tab.tab_id}`;
+			place = `tab "${name}"`;
 		}
 		// Task is passed as pi's initial-prompt argument, so nothing is typed into the editor.
-		const prompt = `${task}\n\n(You were spawned by another pi agent.${note} When done or blocked, report back with the message_agent tool to target "${self}". Keep the report short.)`;
+		const prompt = `${task}\n\n(You were spawned by another pi agent.${note} When done or blocked, report back with the message_agent tool; leave target empty, it goes to your parent. Keep the report short. Never mention pane/tab/workspace ids like wJ:p2; use agent, workspace and tab names.)`;
 		// herdr refuses multi-line/quoted shell args, so hand the task over as an @file.
 		const taskFile = join(TASKS, `${name}-${Date.now()}.md`);
 		writeFileSync(taskFile, prompt);
 		await herdr(["agent", "start", name, "--kind", "pi", "--pane", pane, "--timeout", "60000", "--", `@${taskFile}`]);
-		return `Spawned "${name}" in ${where}. It will report back via message.`;
+		return `Spawned "${name}" in ${place}. It will report back via message.`;
 	}
 
 	// ---- Orchestrator mode: role prompt every turn, no edit/write. Survives compaction and resume.
@@ -172,18 +181,20 @@ export default function herdrTeam(pi: ExtensionAPI) {
 	pi.registerTool({
 		name: "message_agent",
 		label: "Message Agent",
-		description: `Send a message to another pi agent in herdr (by name or pane id).${parent ? ` Your parent agent is "${parent}" — report results there.` : ""}`,
+		description: `Send a message to another pi agent in herdr (by name).${parent ? " Leave target empty to report to your parent agent." : ""}`,
 		parameters: Type.Object({
-			target: Type.String({ description: "Agent name or pane id" }),
+			target: Type.Optional(Type.String({ description: parent ? "Agent name; empty = your parent" : "Agent name" })),
 			message: Type.String(),
 		}),
 		execute: (_id, p) => run(async () => {
-			const a = await herdr(["agent", "get", p.target]);
+			const target = p.target?.trim() || parent;
+			if (!target) throw new Error("No target given.");
+			const a = await herdr(["agent", "get", target]);
 			const pane = a.result?.agent?.pane_id;
-			if (!pane) throw new Error(`Agent "${p.target}" not found.`);
-			const from = process.env.PI_AGENT_NAME ? `"${process.env.PI_AGENT_NAME}" (${self})` : `main (${self})`;
+			if (!pane) throw new Error(`Agent "${p.target ?? "parent"}" not found.`);
+			const from = process.env.PI_AGENT_NAME ? `"${process.env.PI_AGENT_NAME}"` : `main (${await where(self)})`;
 			appendFileSync(inboxFile(pane), JSON.stringify({ from, text: p.message, at: Date.now() }) + "\n");
-			return `Sent to ${p.target}.`;
+			return `Sent to ${p.target?.trim() ? `"${p.target}"` : "parent"}.`;
 		}),
 	});
 
@@ -213,14 +224,14 @@ export default function herdrTeam(pi: ExtensionAPI) {
 			if (s.workspace) {
 				await herdr(["workspace", "close", s.workspace]);
 				spawned.delete(p.name);
-				return `Closed ${p.name} (workspace ${s.workspace}). Worktree kept: ${s.path} (branch pi/${p.name}).`;
+				return `Closed ${p.name} (workspace "${p.name}"). Worktree kept: ${s.path} (branch pi/${p.name}).`;
 			}
 			const a = await herdr(["agent", "get", p.name]);
 			const tabId = a.result?.agent?.tab_id ?? a.result?.tab_id;
 			if (!tabId) throw new Error(`No tab found for "${p.name}".`);
 			await herdr(["tab", "close", tabId]);
 			spawned.delete(p.name);
-			return `Closed ${p.name} (${tabId}).`;
+			return `Closed ${p.name} (tab "${p.name}").`;
 		}),
 	});
 }
