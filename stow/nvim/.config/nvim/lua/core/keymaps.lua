@@ -26,8 +26,8 @@ nmap("<leader>p", '"+p', "Paste from system clipboard")
 nmap("<leader>y", '"+yy', "Copy line to clipboard")
 xmap("<leader>y", '"+y', "Copy visual selection to clipboard")
 
--- Reload the nvim configuration
-nmap("<leader>r", ":source $MYVIMRC <CR>")
+-- Restart nvim (keeps windows + buffers via session), reloads the whole config
+nmap("<leader>r", "<Cmd>restart<CR>", "[R]estart nvim")
 
 -- "E"xplore files
 nmap("<leader>ee", '<Cmd>lua MiniFiles.open(vim.api.nvim_buf_get_name(0))<CR>', 'Open on current file' )
@@ -69,6 +69,13 @@ local function go_to_definition_or_references()
     end
     lsp_nav().go_to_definition_or_references()
 end
+
+-- Remove nvim's default gr* LSP maps (grn, gra, gri, grr, grt, grx). They make
+-- `gr` a prefix, so it waited for a second key instead of firing.
+for _, lhs in ipairs({ "grn", "gra", "gri", "grr", "grt", "grx" }) do
+    pcall(vim.keymap.del, "n", lhs)
+end
+pcall(vim.keymap.del, "x", "gra")
 
 nmap("gr", function() lsp_nav().references() end, "[G]o to [R]eferences")
 nmap("gd", go_to_definition_or_references, "[G]o to [D]efinition")
