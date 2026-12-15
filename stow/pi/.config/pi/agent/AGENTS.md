@@ -16,6 +16,8 @@
 
 Present the plan first and wait for a yes/no. Only do small, obvious single-step things directly.
 
+Research request = deliver findings only. No winner picked for the user, no branch, no status change, no files until the user decides.
+
 ## Commits
 - Commit only when the work is finished and the user has seen and approved the result.
 - Never commit half-done work or right after building, even if a plan mentioned committing.
@@ -28,10 +30,15 @@ Present the plan first and wait for a yes/no. Only do small, obvious single-step
 
 ## Long-running processes (dev servers, watchers)
 Never start them in the background (`&`, `setsid`, `nohup`). When running inside herdr (`HERDR_ENV=1`):
-- Open a new tab in the current workspace: `herdr tab create --cwd "$PWD" --label <name> --no-focus`.
+- Open a new tab in the current workspace: `herdr tab create --cwd "$PWD" --label <name> --no-focus` (`--no-focus` only for process tabs).
 - Run the command in its root pane: `herdr pane run <pane_id> "<cmd>"`. The user sees output and can stop it.
 - Read logs with `herdr pane read <pane_id>`.
 - When done, close it with `herdr tab close <tab_id>`, unless the user wants to keep it.
+
+## New worktree workspace (herdr)
+- Create it focused: `herdr worktree create ... --focus`.
+- Write a handoff (skill `handoff`), then start `pi` with it in the new root pane.
+- Work continues there. Closing the old session is the user's call.
 
 ## Web tools
 - `get_search_content` after a multi-URL `fetch_content`: always pass `urlIndex` (or `url`), also with `findText`. Without it the call fails with "No URL specified".
