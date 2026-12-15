@@ -27,3 +27,4 @@ wl-clipboard
 spotify-player
 hyprsunset
 aur:elephant-menus
+gnome-keyring
