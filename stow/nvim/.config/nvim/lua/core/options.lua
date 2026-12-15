@@ -26,8 +26,24 @@ opts.incsearch = true
 opts.showmode = false -- Don't show mode in command line (statusline already shows it)
 opts.cmdheight = 0 -- Hide command line when not in use
 opts.winborder = "single" -- Default window border for all
-vim.opt.shortmess:append("W") -- Should surpress write message in command line
+vim.opt.shortmess:append("Wu") -- W: no write message, u: no undo/redo messages
 opts.updatetime = 250 -- CursorHold delay; diagnostics current_line waits for it (0.13)
+
+-- ui2: new message/cmdline layer (experimental). Messages go to a small
+-- window instead of the hidden cmdline (cmdheight=0).
+require("vim._core.ui2").enable({ msg = { targets = "msg" } })
+
+-- Drop the '"file" 148L, 5237B written' message. shortmess can't hide it and
+-- ui2 has no "discard" target, so filter the 'bufwrite' kind.
+-- NOTE: vim._core.* is internal API; if this breaks after an update, delete it.
+pcall(function()
+    local msgs = require("vim._core.ui2.messages")
+    local msg_show = msgs.msg_show
+    msgs.msg_show = function(kind, ...)
+        if kind == "bufwrite" then return end
+        return msg_show(kind, ...)
+    end
+end)
 
 -- Folding: native, see core/folding.lua
 require("core.folding")
