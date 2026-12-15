@@ -6,7 +6,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { Editor, type EditorTheme, Key, matchesKey, Text, truncateToWidth } from "@earendil-works/pi-tui";
+import { Editor, type EditorTheme, Key, matchesKey, Text, truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 
 // Types
@@ -42,6 +42,9 @@ interface QuestionnaireResult {
 	cancelled: boolean;
 }
 
+// Prompts longer than this are rejected so explanations go into normal text
+const MAX_PROMPT_CHARS = 200;
+
 // Schema
 const QuestionOptionSchema = Type.Object({
 	value: Type.String({ description: "The value returned when selected" }),
@@ -56,7 +59,9 @@ const QuestionSchema = Type.Object({
 			description: "Short contextual label for tab bar, e.g. 'Scope', 'Priority' (defaults to Q1, Q2)",
 		}),
 	),
-	prompt: Type.String({ description: "The full question text to display" }),
+	prompt: Type.String({
+		description: `One short question, max ${MAX_PROMPT_CHARS} characters. No explanations, no answers, no background here: write those as normal assistant text BEFORE calling this tool.`,
+	}),
 	options: Type.Optional(Type.Array(QuestionOptionSchema, { description: "Available options to choose from" })),
 	allowOther: Type.Optional(Type.Boolean({ description: "Allow 'Type something' option (default: true)" })),
 	multiSelect: Type.Optional(Type.Boolean({ description: "Allow selecting multiple options with Space (default: false)" })),
@@ -82,7 +87,7 @@ export default function questionnaire(pi: ExtensionAPI) {
 		name: "questionnaire",
 		label: "Questionnaire",
 		description:
-			"Ask the user one or more questions. Use for clarifying requirements, getting preferences, or confirming decisions. Supports three question types: single-select (options list, Enter to pick), multi-select (checkbox list, Space to toggle + Enter to confirm), and free-text (inline editor). For multiple questions, shows a tab-based interface with ←→ navigation.",
+			"Ask the user one or more questions. Use for clarifying requirements, getting preferences, or confirming decisions. Supports three question types: single-select (options list, Enter to pick), multi-select (checkbox list, Space to toggle + Enter to confirm), and free-text (inline editor). For multiple questions, shows a tab-based interface with ←→ navigation. IMPORTANT: The user reads your normal text first, then the questionnaire. Any explanation, answer to the user's question, recommendation or context MUST be written as normal assistant text before this tool call, never inside prompt. Each prompt is one short question only.",
 		parameters: QuestionnaireParams,
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
@@ -91,6 +96,17 @@ export default function questionnaire(pi: ExtensionAPI) {
 			}
 			if (params.questions.length === 0) {
 				return errorResult("Error: No questions provided");
+			}
+			const tooLong = params.questions.filter((q) => q.prompt.length > MAX_PROMPT_CHARS);
+			if (tooLong.length > 0) {
+				const ids = tooLong.map((q) => `${q.id} (${q.prompt.length} chars)`).join(", ");
+				return errorResult(
+					`Error: prompt too long for: ${ids}. Max ${MAX_PROMPT_CHARS} characters. The user has NOT seen anything. ` +
+						"This is not something to report to the user. Fix it right now in this same turn: " +
+						"1) write the explanation/answer as normal assistant text, " +
+						"2) immediately call questionnaire again with the same options and only a short question in prompt. " +
+						"Do not end your turn before the questionnaire was shown.",
+				);
 			}
 
 			// Normalize questions with defaults
@@ -322,6 +338,10 @@ export default function questionnaire(pi: ExtensionAPI) {
 
 					// Helper to add truncated line
 					const add = (s: string) => lines.push(truncateToWidth(s, width));
+					// Wrap long text (question prompt) instead of cutting it off
+					const addWrapped = (s: string) => {
+						for (const l of wrapTextWithAnsi(s, Math.max(10, width - 1))) add(` ${l}`);
+					};
 
 					add(theme.fg("accent", "─".repeat(width)));
 
@@ -382,13 +402,13 @@ export default function questionnaire(pi: ExtensionAPI) {
 
 					// Content
 					if (q?.freeText && !inputMode) {
-						add(theme.fg("text", ` ${q.prompt}`));
+						addWrapped(theme.fg("text", q.prompt));
 						lines.push("");
 						add(theme.fg("muted", " Type your answer and press Enter"));
 						lines.push("");
 						add(theme.fg("dim", " (start typing to open editor)"));
 					} else if (inputMode && q) {
-						add(theme.fg("text", ` ${q.prompt}`));
+						addWrapped(theme.fg("text", q.prompt));
 						lines.push("");
 						if (!q.freeText) {
 							// Show options for reference (not for pure free-text)
@@ -422,7 +442,7 @@ export default function questionnaire(pi: ExtensionAPI) {
 							add(theme.fg("warning", ` Unanswered: ${missing}`));
 						}
 					} else if (q) {
-						add(theme.fg("text", ` ${q.prompt}`));
+						addWrapped(theme.fg("text", q.prompt));
 						lines.push("");
 						renderOptions();
 					}
@@ -504,6 +524,12 @@ export default function questionnaire(pi: ExtensionAPI) {
 				return new Text(text?.type === "text" ? text.text : "", 0, 0);
 			}
 			if (details.cancelled) {
+				// Show tool errors (e.g. prompt too long) instead of a plain "Cancelled"
+				const first = result.content[0];
+				const msg = first?.type === "text" ? first.text : "";
+				if (msg.startsWith("Error:")) {
+					return new Text(theme.fg("error", `Rejected: ${msg.slice(7).split(". ")[0]}`), 0, 0);
+				}
 				return new Text(theme.fg("warning", "Cancelled"), 0, 0);
 			}
 			const lines = details.answers.map((a) => {
