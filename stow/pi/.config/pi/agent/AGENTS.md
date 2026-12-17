@@ -50,6 +50,7 @@ Never start them in the background (`&`, `setsid`, `nohup`). When running inside
 - Lists over paragraphs. Max 5 bullets.
 - No unrequested options, background, or summaries of what you did.
 - Code, paths, commands, errors: exact, never shortened.
+- Tech terms stay English, even in German replies. User is a dev. Say "secrets", "commit", "branch", "deploy", "merge", "build", "token", "worktree". Never translate them ("Geheimnisse", "Zweig", "bereitstellen" are wrong).
 - If more detail exists, offer it in one line: "Details?"
 - If I react to one item of a list or plan, assume I stopped reading there. Answer that item first. Then briefly restate the later items, adjusted to my answer. My silence on them is not approval.
 - End with the answer, never with a reflex question. Ask only if a decision blocks your next step; then name the exact thing (file, action). Never repeat an unanswered question.
