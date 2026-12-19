@@ -1,0 +1,27 @@
+{
+  "engine": "acp",
+  "mode": "accept-edits",
+  "readOnly": false,
+  "skipPermissions": true,
+  "defaultModel": "flash",
+  "defaultThinking": "medium",
+  "askTool": false,
+  "webTools": false,
+  "bridgeTools": "all",
+  "escalateLongTools": [],
+  "bridgeDiscovery": "private",
+  "digest": true,
+  "systemPrompt": true,
+  "turnTimeoutMin": 0,
+  "inactivityTimeoutMin": 3,
+  "startupTimeoutMs": 120000,
+  "queueTimeoutMs": 120000,
+  "approvals": {
+    "gateMode": "auto",
+    "mode": "ask"
+  },
+  "acp": {
+    "usageEstimate": "estimate"
+  },
+  "runCommandGuard": true
+}

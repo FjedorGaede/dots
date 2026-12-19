@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "approvals": [
+    {
+      "projectRoot": "/home/fjedor/projects/solidcraft",
+      "serverName": "solidcraft",
+      "definitionHash": "91c442c75a7a046620261dffcda1ccf8314ce81aa8726e294dafb96ec9e25f43",
+      "approvedAt": "2026-12-19T21:01:37.125Z"
+    }
+  ]
+}
