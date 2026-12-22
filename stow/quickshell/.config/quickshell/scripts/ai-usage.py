@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Prints AI provider usage as one JSON object (read by AiUsageService).
 
-Credentials come from Pi's ~/.config/pi/agent/auth.json — read-only, never
-written (Pi refreshes its own OAuth token). Tokens are never printed.
+Credentials come from Pi's ~/.config/pi/agent/auth.json. For Anthropic, Claude
+Code's ~/.claude/.credentials.json is read too (Pi's claude-bridge uses that
+login, so Pi's own token goes stale); the token that expires later wins.
+Both files are read-only, never written (Pi and Claude Code refresh their own
+OAuth tokens). Tokens are never printed.
 
-Output: {"anthropic": {...}, "openrouter": {...}}, only providers found in
-auth.json, plus "unknown": [names in auth.json without usage support]; each one is either
+Output: {"anthropic": {...}, "openrouter": {...}}, only providers with
+credentials, plus "unknown": [names in auth.json without usage support]; each one is either
 {"ok": true, ...} or {"ok": false, "error": "<short reason>"}.
 """
 import json
@@ -17,6 +20,7 @@ import urllib.error
 import urllib.request
 
 AUTH = os.path.expanduser("~/.config/pi/agent/auth.json")
+CLAUDE_AUTH = os.path.expanduser("~/.claude/.credentials.json")
 AGY_BIN = os.path.expanduser("~/.local/bin/agy")
 
 
@@ -26,9 +30,19 @@ def get(url, headers=None):
         return json.load(r)
 
 
+def claude_code_cred():
+    """Claude Code's OAuth login in the shape of Pi's auth.json entry, or None."""
+    try:
+        with open(CLAUDE_AUTH) as f:
+            c = json.load(f)["claudeAiOauth"]
+        return {"access": c["accessToken"], "expires": c["expiresAt"]}
+    except Exception:
+        return None
+
+
 def anthropic(cred):
     if time.time() * 1000 >= cred.get("expires", 0):
-        return {"ok": False, "error": "token expired – start Pi"}
+        return {"ok": False, "error": "token expired – start Claude Code or Pi"}
     d = get("https://api.anthropic.com/api/oauth/usage", {
         "Authorization": "Bearer " + cred["access"],
         "anthropic-beta": "oauth-2025-04-20",
@@ -109,6 +123,9 @@ def main():
             auth = json.load(f)
     except Exception:
         auth = {}
+    creds = [c for c in (auth.get("anthropic"), claude_code_cred()) if c]
+    if creds:
+        auth["anthropic"] = max(creds, key=lambda c: c.get("expires", 0))
     # Only providers that have credentials; the rest is left out entirely
     providers = {"anthropic": anthropic, "openrouter": openrouter}
     out = {}
