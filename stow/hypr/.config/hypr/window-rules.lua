@@ -50,6 +50,14 @@ hl.window_rule({
     size  = relative_size(0.6, "org.pulseaudio.pavucontrol"),
 })
 
+-- ── SATTY (screenshot editor, scripts/screenshot.sh) ──
+hl.window_rule({
+    match  = { class = "com.gabm.satty" },
+    float  = true,
+    size   = relative_size(0.8, "com.gabm.satty"),
+    center = true,
+})
+
 -- ── NM-CONNECTION-EDITOR ──────────────────────────────
 hl.window_rule({
     match = { class = "nm-connection-editor" },

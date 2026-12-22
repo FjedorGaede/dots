@@ -37,12 +37,12 @@ bindMainShift("K",  hl.dsp.exec_cmd("qs ipc call keyboard toggle"), { locked = t
 bindMainShift("H",  hl.dsp.exec_cmd("qs ipc call home toggle"))
 
 -- ── SCREENSHOTS ───────────────────────────────────────
-bindMain("PRINT",       hl.dsp.exec_cmd("hyprshot -m window --clipboard-only"))
-hl.bind("PRINT",        hl.dsp.exec_cmd("hyprshot -m output --clipboard-only"))
-hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/screenshot-region.sh"))
-bindMainShift("S",  hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/screenshot-region.sh"))
-bindMainShift("A",  hl.dsp.exec_cmd("hyprshot -m window --clipboard-only"))
-bindMainShift("F",  hl.dsp.exec_cmd("hyprshot -m output --clipboard-only"))
+bindMain("PRINT",       hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/screenshot.sh window"))
+hl.bind("PRINT",        hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/screenshot.sh output"))
+hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/screenshot.sh region"))
+bindMainShift("S",  hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/screenshot.sh region"))
+bindMainShift("A",  hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/screenshot.sh window"))
+bindMainShift("F",  hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/screenshot.sh output"))
 
 -- ── SCREEN RECORDING ──────────────────────────────────
 -- quickshell recorder (modules/recorder/README.md, IPC target "recording"):
