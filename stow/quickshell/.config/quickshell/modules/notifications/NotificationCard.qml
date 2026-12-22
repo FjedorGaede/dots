@@ -7,6 +7,7 @@ import '../../lib/icons.js' as Icons
 import '../../lib/notif.js' as Notif
 import qs.components
 import qs.config
+import qs.services
 
 // One notification: icon + summary/body/app + action buttons + ✕.
 // Toast (Toasts.qml) and history entry (NotificationCenter, compact)
@@ -132,7 +133,9 @@ Rectangle {
             }
 
             StyledText {
-                text: root.notification.appName
+                // "ntfy · 14:32"
+                text: [root.notification.appName, NotificationService.arrivalText(root.notification)]
+                    .filter(t => t).join(" · ")
                 color: Theme.dimForeground
                 font.pixelSize: root.m.app
                 elide: Text.ElideRight

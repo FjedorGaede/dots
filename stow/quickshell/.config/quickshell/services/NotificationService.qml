@@ -60,6 +60,25 @@ Singleton {
         return list.slice().reverse();
     }
 
+    // Arrival time (ms) by notification id — the D-Bus spec carries none.
+    // Filled before the notification is tracked, so cards can read it plainly.
+    readonly property var _arrivals: ({})
+
+    // Only for the day rollover in arrivalText()
+    SystemClock {
+        id: clock
+        precision: SystemClock.Hours
+    }
+
+    // "14:32", with the date in front once it is no longer from today
+    function arrivalText(notification) {
+        const ms = notification ? root._arrivals[notification.id] : undefined;
+        if (ms === undefined) return "";
+        const at = new Date(ms);
+        const today = at.toDateString() === clock.date.toDateString();
+        return Qt.formatDateTime(at, today ? "HH:mm" : "dd.MM. HH:mm");
+    }
+
     // Default expiry if the client sends none (0 / -1 per spec)
     readonly property int defaultExpire: 5000
 
@@ -137,11 +156,16 @@ Singleton {
         actionsSupported: true
 
         onNotification: (notification) => {
+            const id = notification.id;
+            root._arrivals[id] = Date.now();
             // Keep in history; toasts are rendered by notifications/Toasts.qml
             notification.tracked = true;
             // Closed for any reason (app retracted it, expired, dismissed
             // elsewhere) → its toast goes too
-            notification.closed.connect(() => root._removeToast(notification));
+            notification.closed.connect(() => {
+                delete root._arrivals[id];
+                root._removeToast(notification);
+            });
 
             if (!root.suppressToasts) {
                 root.pushToast(notification);
