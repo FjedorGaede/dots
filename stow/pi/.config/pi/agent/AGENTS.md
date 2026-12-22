@@ -18,6 +18,10 @@ Present the plan first and wait for a yes/no. Only do small, obvious single-step
 
 Research request = deliver findings only. No winner picked for the user, no branch, no status change, no files until the user decides.
 
+## Iteration
+- Working draft first: erst Funktionalität bauen und im Dev-Server zeigen, damit der User testen und iterieren kann.
+- Aufräumen, Tests, `typecheck` und full `build` erst nach User-OK, bevor wir committen (außer explizit gefragt).
+
 ## Commits
 - Commit only when the work is finished and the user has seen and approved the result.
 - Never commit half-done work or right after building, even if a plan mentioned committing.
