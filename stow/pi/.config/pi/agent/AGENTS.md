@@ -18,6 +18,15 @@ Present the plan first and wait for a yes/no. Only do small, obvious single-step
 
 Research request = deliver findings only. No winner picked for the user, no branch, no status change, no files until the user decides.
 
+## No unrequested live checks
+Applies to every agent: main session, orchestrator, spawned agents and subagents.
+- Never check on your own whether something was deployed or is running. Not after a merge either.
+- Without an explicit request from the user: no SSH to any host, no `qm guest exec`, no VictoriaLogs/VictoriaMetrics queries, no polling of live services. Read-only counts too.
+- Only when the user asks ("check das bitte"): do that one check, once. A yes to a merge or build is not a request to check.
+- Report what is done and say in one line what was not checked live. If live data is missing for the work, ask the user.
+- Local tests, builds and `git`/`gh` stay allowed.
+- When delegating: never put live checks into a task unless the user asked for them, and pass this rule on.
+
 ## Iteration
 - Working draft first: erst Funktionalität bauen und im Dev-Server zeigen, damit der User testen und iterieren kann.
 - Aufräumen, Tests, `typecheck` und full `build` erst nach User-OK, bevor wir committen (außer explizit gefragt).
