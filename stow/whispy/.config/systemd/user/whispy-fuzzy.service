@@ -1,0 +1,13 @@
+[Unit]
+Description=Whispy local fuzzy glossary post-processor
+PartOf=whispy-daemon.service
+Before=whispy-daemon.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.config/whispy/fuzzy-server.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

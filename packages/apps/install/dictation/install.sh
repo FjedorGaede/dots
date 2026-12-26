@@ -40,11 +40,12 @@ UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 # ydotool tokens: Ctrl down, Shift down, V down, V up, Shift up, Ctrl up
 PASTE_KEYS='29:1 42:1 47:1 47:0 42:0 29:0'
 
-#   install.sh --check   exit 0 if packages are installed and whispy-daemon is
+#   install.sh --check   exit 0 if packages are installed and whispy services are
 #                        enabled, 1 if not (no output) — dots update asks this
 if [ "${1:-}" = --check ]; then
     pacman -Q "${PACKAGES[@]}" >/dev/null 2>&1 \
-        && systemctl --user is-enabled --quiet whispy-daemon 2>/dev/null
+        && systemctl --user is-enabled --quiet whispy-daemon 2>/dev/null \
+        && { [ ! -e "$UNIT_DIR/whispy-fuzzy.service" ] || systemctl --user is-enabled --quiet whispy-fuzzy 2>/dev/null; }
     exit
 fi
 
@@ -152,6 +153,10 @@ else
 fi
 
 # ── 6. (re)start and check ───────────────────────────────────────────────────
+if [ -e "$UNIT_DIR/whispy-fuzzy.service" ]; then
+    systemctl --user daemon-reload
+    systemctl --user enable --now whispy-fuzzy.service
+fi
 systemctl --user restart whispy-daemon
 whispy-daemon setup verify
 

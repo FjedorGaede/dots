@@ -106,6 +106,13 @@ exists just for it. github, dots-remote and calendar stay for later
 (`dots setup`). Fresh machines get dracula automatically; afterwards
 `dots theme` is run manually.
 
+## Dictation Glossary (`whispy`)
+
+Push-to-talk dictation (`F9` / `Super+Ctrl+X`) runs `whispy` (Parakeet) with the local `--workflow fuzzy` post-processor (`whispy-fuzzy.service`, `stow/whispy/.config/whispy/fuzzy-server.py`).
+
+- **Add terms/names (fuzzy phonetic match):** append one term per line to `stow/whispy/.config/whispy/glossary.txt`. Reloaded on every dictation — no service restart needed.
+- **Exact 1:1 overrides** (for mishearings too far phonetically, e.g. `config.hommel` → `config.toml`): add to `[dictionary] corrections` in `stow/whispy/.config/whispy/config.toml` and restart `whispy-daemon`.
+
 ## Roadmap / open ideas
 
 - `dots sync --foreign` filter (system-wide untracked list is noisy)

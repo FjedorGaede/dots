@@ -80,7 +80,7 @@ state_max_hz = 20         # cap state.json writes while recording
 vocabulary = []
 # Auto-fix recurring mistakes (case-insensitive, whole-word), e.g.:
 # corrections = { "wisper" = "whisper", "hyperland" = "Hyprland" }
-corrections = { "superbase" = "Supabase" }
+corrections = { "superbase" = "Supabase", "config.hommel" = "config.toml", "config.tommel" = "config.toml" }
 
 [snippets]
 # Text-expansion shortcuts. Placeholders: {{DATE}}, {{TIME}}, {{CLIPBOARD}}.
@@ -94,20 +94,13 @@ entries = {}
 notify = "auto"
 
 [llm]
-# OpenAI-compatible chat endpoint. Default = local ollama. Set api_key for cloud.
-base_url = "http://127.0.0.1:11434/v1"
-model = ""                # empty disables LLM workflows
+# Local phonetic/fuzzy glossary post-processor (whispy-fuzzy.service, reads glossary.txt live).
+base_url = "http://127.0.0.1:18189/v1"
+model = "fuzzy"
 api_key = ""
-timeout_secs = 20
+timeout_secs = 5
 
-# Optional AI workflows. Each rewrites the transcript before injection.
-# Selected by `whispy-client toggle --workflow NAME`, else by matching the
-# focused window class against `apps`.
-# [[workflow]]
-# name = "clean"
-# prompt = "Clean up this dictation: fix punctuation and remove filler words. Output only the cleaned text."
-# apps = []
-# [[workflow]]
-# name = "email"
-# prompt = "Rewrite this dictation as a polite email body. Output only the text."
-# apps = ["thunderbird"]
+[[workflow]]
+name = "fuzzy"
+prompt = "Apply glossary."
+apps = []

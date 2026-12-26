@@ -1,0 +1,37 @@
+# Whispy fuzzy glossary — one term per line (# comments ignored).
+# Reloaded on every dictation request (no service restart needed).
+Pi Agent
+Hyprland
+Quickshell
+DictationPill
+CachyOS
+worktree
+Kaneo
+won-t-do
+VictoriaLogs
+VictoriaMetrics
+Supabase
+Kubernetes
+kubectl
+Caddy
+OAuth2
+whispy
+Parakeet
+Voxtype
+Ollama
+ESP32
+Ghostty
+Neovim
+dotfiles
+dots
+stow
+config.toml
+typecheck
+rebase
+commit
+branch
+merge
+PR
+Neon
+Omarchy
+Superwhisper
