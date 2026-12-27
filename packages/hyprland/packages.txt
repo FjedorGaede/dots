@@ -29,3 +29,4 @@ hyprsunset
 aur:elephant-menus
 gnome-keyring
 satty
+swayimg
