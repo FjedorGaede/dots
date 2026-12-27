@@ -11,17 +11,19 @@ Rectangle {
     id: card
 
     readonly property var a: AiUsageService.anthropic
+    readonly property var oa: AiUsageService.openai
     readonly property var o: AiUsageService.openrouter
     readonly property var g: AiUsageService.antigravity
 
     // Only providers with credentials in Pi's auth.json are reported
     readonly property bool hasA: a.ok !== undefined
+    readonly property bool hasOA: oa.ok !== undefined
     readonly property bool hasO: o.ok !== undefined
     readonly property bool hasG: g.ok !== undefined
 
     readonly property var unknown: AiUsageService.unknown
 
-    visible: hasA || hasO || hasG || unknown.length > 0
+    visible: hasA || hasOA || hasO || hasG || unknown.length > 0
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 24
     radius: Theme.radius.lg
@@ -130,7 +132,19 @@ Rectangle {
             font.pixelSize: Theme.fontSize.sm
         }
 
-        Divider { visible: card.hasA && card.hasO; Layout.fillWidth: true }
+        Divider { visible: card.hasA && card.hasOA; Layout.fillWidth: true }
+
+        // ── OpenAI (Codex) ──
+        Title {
+            visible: card.hasOA
+            text: "OpenAI"
+            note: card.oa.ok === false ? card.oa.error
+                : AiUsageService.loading ? "updating…" : ""
+        }
+        Window { label: "Session (5h)"; win: card.oa.ok ? card.oa.session : null }
+        Window { label: "Week";         win: card.oa.ok ? card.oa.weekly : null }
+
+        Divider { visible: (card.hasA || card.hasOA) && card.hasO; Layout.fillWidth: true }
 
         // ── OpenRouter ──
         Title {
@@ -156,7 +170,7 @@ Rectangle {
             font.pixelSize: Theme.fontSize.sm
         }
 
-        Divider { visible: (card.hasA || card.hasO) && card.hasG; Layout.fillWidth: true }
+        Divider { visible: (card.hasA || card.hasOA || card.hasO) && card.hasG; Layout.fillWidth: true }
 
         // ── Antigravity (agy /usage) ──
         RowLayout {

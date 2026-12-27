@@ -7,10 +7,11 @@ login, so Pi's own token goes stale); the token that expires later wins.
 Both files are read-only, never written (Pi and Claude Code refresh their own
 OAuth tokens). Tokens are never printed.
 
-Output: {"anthropic": {...}, "openrouter": {...}}, only providers with
+Output: {"anthropic": {...}, "openai-codex": {...}, "openrouter": {...}}, only providers with
 credentials, plus "unknown": [names in auth.json without usage support]; each one is either
 {"ok": true, ...} or {"ok": false, "error": "<short reason>"}.
 """
+from datetime import datetime, timezone
 import json
 import os
 import subprocess
@@ -72,6 +73,35 @@ def anthropic(cred):
     return out
 
 
+def openai_codex(cred):
+    if time.time() * 1000 >= cred.get("expires", 0):
+        return {"ok": False, "error": "token expired – start Pi"}
+    headers = {
+        "Authorization": "Bearer " + cred["access"],
+        "User-Agent": "pi",
+    }
+    if cred.get("accountId"):
+        headers["ChatGPT-Account-Id"] = cred["accountId"]
+    d = get("https://chatgpt.com/backend-api/wham/usage", headers)
+    rl = d.get("rate_limit") or {}
+
+    def win(w):
+        if not w:
+            return None
+        reset_at = w.get("reset_at")
+        resets = (
+            datetime.fromtimestamp(reset_at, tz=timezone.utc).isoformat()
+            if reset_at is not None else None
+        )
+        return {"percent": w.get("used_percent"), "resetsAt": resets}
+
+    return {
+        "ok": True,
+        "session": win(rl.get("primary_window")),
+        "weekly": win(rl.get("secondary_window")),
+    }
+
+
 def openrouter(cred):
     h = {"Authorization": "Bearer " + cred["key"]}
     credits = get("https://openrouter.ai/api/v1/credits", h)["data"]
@@ -127,7 +157,11 @@ def main():
     if creds:
         auth["anthropic"] = max(creds, key=lambda c: c.get("expires", 0))
     # Only providers that have credentials; the rest is left out entirely
-    providers = {"anthropic": anthropic, "openrouter": openrouter}
+    providers = {
+        "anthropic": anthropic,
+        "openai-codex": openai_codex,
+        "openrouter": openrouter,
+    }
     out = {}
     for name, fn in providers.items():
         if auth.get(name):

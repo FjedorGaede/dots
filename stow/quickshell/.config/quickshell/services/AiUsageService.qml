@@ -13,6 +13,7 @@ Singleton {
     id: root
 
     property var anthropic: ({})
+    property var openai: ({})
     property var openrouter: ({})
     property var antigravity: ({})
     // Provider names in auth.json that ai-usage.py has no usage code for
@@ -44,6 +45,7 @@ Singleton {
                 try {
                     const d = JSON.parse(text);
                     root.anthropic = d.anthropic ?? {};
+                    root.openai = d["openai-codex"] ?? {};
                     root.openrouter = d.openrouter ?? {};
                     root.antigravity = d.antigravity ?? {};
                     root.unknown = d.unknown ?? [];
