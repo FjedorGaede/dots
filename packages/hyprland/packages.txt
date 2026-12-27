@@ -26,7 +26,6 @@ xdg-desktop-portal-hyprland
 wl-clipboard
 spotify-player
 hyprsunset
-aur:elephant-menus
 gnome-keyring
 satty
 swayimg
