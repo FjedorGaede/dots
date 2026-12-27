@@ -89,6 +89,11 @@ ModalOverlay {
         PanelService.open("insta360");
     }
 
+    function openTranscripts() {
+        PanelService.close("home");
+        PanelService.open("transcripts");
+    }
+
     function openSetup() {
         PanelService.close("home");
         PanelService.open("setup");
@@ -152,6 +157,8 @@ ModalOverlay {
           status: Insta360Service.mode !== "normal"
               ? Insta360Service.modes.find(m => m.key === Insta360Service.mode)?.label ?? "Open" : "Open",
           color: Theme.mainAccent },
+        { key: "transcripts", label: "Transcripts", short: "Transcripts", icon: "\uF130", toggle: false,
+          on: false, status: "Open", color: Theme.mainAccent },
     ]
 
     function activate(key) {
@@ -165,6 +172,7 @@ ModalOverlay {
         case "flash":    openFlasher(); break
         case "setup":    openSetup(); break
         case "webcam":   openWebcam(); break
+        case "transcripts": openTranscripts(); break
         }
     }
 
@@ -265,6 +273,7 @@ ModalOverlay {
         Row { f: homeMenu.features[2] }
         Row { f: homeMenu.features[3] }
         Row { f: homeMenu.features[4] }
+        Row { f: homeMenu.features[9] }
         Row { f: homeMenu.features[6] }
         Row { f: homeMenu.features[8]; visible: Insta360Service.present }
         Row { f: homeMenu.features[7] }

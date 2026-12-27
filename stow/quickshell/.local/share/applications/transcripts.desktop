@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Transkripte
+Comment=Diktate durchsuchen und kopieren
+Exec=qs ipc call transcripts open
+Icon=quickshell-transcripts
+Keywords=transcripts;transcript;whispy;diktat;dictation;
+Categories=Utility;
+Terminal=false

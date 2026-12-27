@@ -60,6 +60,8 @@ Scope {
 
             LanDevices { screen: main.modelData }
 
+            Transcripts { screen: main.modelData }
+
             RecorderMenu { screen: main.modelData }
 
             DisplaysMenu { screen: main.modelData }

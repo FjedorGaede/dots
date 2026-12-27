@@ -12,6 +12,7 @@ theming/
 ├── adapters/        # one script per app that must react to a theme change
 │   ├── ghostty.sh
 │   ├── hyprland.sh
+│   ├── icon-transcripts.sh
 │   ├── pi.sh
 │   ├── quickshell.sh
 │   ├── starship.sh
@@ -72,6 +73,7 @@ dark unless `-l` is given. Both variants share one line in `accents`.
 | shell / fzf | `.commonshellrc` sources `colors.sh` | — | — |
 | starship | named ANSI colors in `stow/tools/.config/starship.toml` | `accent` from a `[palettes.wal]` table | `starship.sh`: renders `~/.cache/wal/starship.toml` (`palette = "wal"` + base + palette); `.commonshellrc` sets `STARSHIP_CONFIG` to it. Applies on the next prompt |
 | walker | generated `wal` theme (`config.toml` selects it): the packaged default `style.css` with its five `@define-color` lines set to wal bg/fg/color1 | `accent_bg_color` | `walker.sh`: renders `~/.cache/wal/walker-theme/`, links it to `~/.config/walker/themes/wal`, restarts the service via hyprland |
+| transcripts icon (launcher entry) | background, color4 | gradient + waveform | `icon-transcripts.sh`: renders `~/.cache/wal/quickshell-transcripts.svg`, links it into `~/.local/share/icons/hicolor/scalable/apps/`; `quickshell.sh` and `walker.sh` sort after it and restart both users of the icon |
 | nvim | **not themed yet** — hard-coded dracula in `plugins/ui/theme.lua` | — | — |
 
 quickshell's `config/overrides.json` still exists for `highlight` (`"colorN"`
