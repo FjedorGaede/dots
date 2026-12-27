@@ -58,6 +58,15 @@ hl.window_rule({
     center = true,
 })
 
+-- ── LOCALSEND ─────────────────────────────────────────
+-- Wayland app id is lowercase, XWayland's WM class starts with "Org"
+hl.window_rule({
+    match  = { class = "[Oo]rg\\.localsend\\.localsend_app" },
+    float  = true,
+    size   = relative_size(0.7, "org.localsend.localsend_app"),
+    center = true,
+})
+
 -- ── NM-CONNECTION-EDITOR ──────────────────────────────
 hl.window_rule({
     match = { class = "nm-connection-editor" },
