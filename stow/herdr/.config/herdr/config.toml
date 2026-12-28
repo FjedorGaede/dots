@@ -18,6 +18,11 @@ tab_bar_position = "top"          # tmux: status-position top
 # Optional right-side status entries, e.g.:
 # tab_bar_right = [{ type = "datetime" }]
 
+# Agent panel as a tree: $tree (└─) and the sort order come from pi's
+# extensions/herdr-team.ts; sub-agents sit below the agent that spawned them.
+[ui.sidebar.agents]
+rows = [["$tree", "state_icon", "workspace", "tab"]]
+
 [keys]
 # Keep tmux muscle memory (ctrl+t).
 # Side benefit: frees ctrl+b for copy-mode page-up (docs recommend a non-ctrl+b prefix).

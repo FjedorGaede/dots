@@ -5,6 +5,7 @@
 // they never mix with what the user is typing. They trigger no turn: they are
 // attached silently to the user's next prompt.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, watch, writeFileSync, type FSWatcher } from "node:fs";
+import { createConnection } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -45,11 +46,37 @@ export default function herdrTeam(pi: ExtensionAPI) {
 			} catch { /* skip broken line */ }
 		}
 	}
+
+	// ---- Agent tree in herdr's sidebar. Each agent reports $tree (branch glyph, rendered by
+	// [ui.sidebar.agents] in herdr's config.toml) and $tree_key (path of padded pane ids), and the
+	// panel is sorted by that key, so children land right below their parent across workspaces.
+	const padId = (pane: string) => pane.split(":").map((s) => s.padStart(6, "0")).join(":");
+	const parentKey = process.env.PI_PARENT_TREE_KEY || (parent ? padId(parent) : "");
+	const treeKey = parentKey ? `${parentKey}/${padId(self)}` : padId(self);
+	async function reportTree() {
+		if (!self) return;
+		const depth = treeKey.split("/").length - 1;
+		// herdr trims leading spaces in tokens, so deeper levels get a longer branch instead.
+		const tree = depth ? ["--token", `tree=└${"─".repeat(depth * 2 - 1)}`] : ["--clear-token", "tree"];
+		await pi.exec("herdr", ["pane", "report-metadata", self, "--source", "pi-team", "--token", `tree_key=${treeKey}`, ...tree], { timeout: 5000 });
+		// agent.view.set has no CLI command. It is lost on a herdr server restart, so every session sets it again.
+		if (!process.env.HERDR_SOCKET_PATH) return;
+		const sock = createConnection(process.env.HERDR_SOCKET_PATH);
+		sock.setTimeout(2000, () => sock.destroy());
+		sock.on("error", () => {});
+		sock.on("data", () => sock.destroy());
+		sock.on("connect", () => sock.write(JSON.stringify({ id: "pi-team:view", method: "agent.view.set", params: {
+			source: "pi-team", label: "tree",
+			sort: [{ field: { token: "tree_key" } }, { field: "workspace_order" }, { field: "tab_order" }, { field: "pane_order" }],
+		} }) + "\n"));
+	}
+
 	let watcher: FSWatcher | undefined;
 	let ctx: ExtensionContext | undefined;
 	pi.on("session_start", (_e, c) => {
 		ctx = c;
 		restoreMode(c);
+		void reportTree().catch(() => {});
 		watcher?.close();
 		watcher = watch(INBOX, (_e, f) => { if (f && join(INBOX, f) === mine) drain(); });
 		drain();
@@ -95,7 +122,7 @@ export default function herdrTeam(pi: ExtensionAPI) {
 		name = name || await autoName(task);
 		const m = model?.trim();
 		if (m && /\s/.test(m)) throw new Error(`Invalid model "${m}": must not contain whitespace.`);
-		const env = ["--env", `PI_PARENT_AGENT=${self}`, "--env", `PI_AGENT_NAME=${name}`];
+		const env = ["--env", `PI_PARENT_AGENT=${self}`, "--env", `PI_AGENT_NAME=${name}`, "--env", `PI_PARENT_TREE_KEY=${treeKey}`];
 		let pane: string, place: string, note = "";
 		if (worktree ?? (orchestrator && await isGitRepo(cwd))) {
 			// Own git worktree + herdr workspace on branch pi/<name>. worktree create can't set env,
