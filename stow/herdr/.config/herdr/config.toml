@@ -65,6 +65,15 @@ type = "shell"
 command = "herdr plugin pane open --plugin palette --entrypoint palette"
 description = "Command palette"
 
+# Space search: enter = jump, ctrl+o = jump + start pi in a new tab.
+[[keys.command]]
+key = "prefix+f"
+type = "popup"
+command = "bash $HOME/.config/herdr/space-search.sh"
+description = "Search spaces"
+width = "60%"
+height = "50%"
+
 # Workspace and agent focus history (vim-style back/forward jumplist).
 [[keys.command]]
 key = "ctrl+alt+k"
