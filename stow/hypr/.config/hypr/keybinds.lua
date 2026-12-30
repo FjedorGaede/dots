@@ -36,6 +36,9 @@ bindMainShift("K",  hl.dsp.exec_cmd("qs ipc call keyboard toggle"), { locked = t
 -- plain Super+H stays "focus left"
 bindMainShift("H",  hl.dsp.exec_cmd("qs ipc call home toggle"))
 
+-- Home Assistant chat (quickshell modules/homechat/README.md)
+bindMain("A",  hl.dsp.exec_cmd("qs ipc call homechat toggle"))
+
 -- ── SCREENSHOTS ───────────────────────────────────────
 bindMain("PRINT",       hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/screenshot.sh window"))
 hl.bind("PRINT",        hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/hypr/scripts/screenshot.sh output"))

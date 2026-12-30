@@ -46,7 +46,7 @@ Reference implementations:
 Apps live in the **optional** `apps` category, never in `hyprland` (which
 every machine gets). Bootstrap always installs the apps in its `ALWAYS_APPS`
 (screen-recorder, dictation); the rest are picked per machine (insta360,
-usb-flasher). `dots update` only nags about a changed app script when the app
+usb-flasher, homechat). `dots update` only nags about a changed app script when the app
 is installed here (`--check` passes).
 
 Shared tools (slurp, wl-clipboard, jq, …) stay in `packages.txt`. Only what

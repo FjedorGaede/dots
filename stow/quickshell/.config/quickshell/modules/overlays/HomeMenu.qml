@@ -94,6 +94,11 @@ ModalOverlay {
         PanelService.open("transcripts");
     }
 
+    function openHomeChat() {
+        PanelService.close("home");
+        PanelService.open("homechat");
+    }
+
     function openSetup() {
         PanelService.close("home");
         PanelService.open("setup");
@@ -159,6 +164,10 @@ ModalOverlay {
           color: Theme.mainAccent },
         { key: "transcripts", label: "Transcripts", short: "Transcripts", icon: "\uF130", toggle: false,
           on: false, status: "Open", color: Theme.mainAccent },
+        { key: "homechat", label: "Home Assistant", short: "Home chat", icon: "\uF015", toggle: false,
+          on: HomeChatService.busy,
+          status: !HomeChatService.installed ? "Install" : HomeChatService.busy ? "Working" : "Open",
+          color: Theme.blue },
     ]
 
     function activate(key) {
@@ -173,6 +182,7 @@ ModalOverlay {
         case "setup":    openSetup(); break
         case "webcam":   openWebcam(); break
         case "transcripts": openTranscripts(); break
+        case "homechat": openHomeChat(); break
         }
     }
 
@@ -274,6 +284,7 @@ ModalOverlay {
         Row { f: homeMenu.features[3] }
         Row { f: homeMenu.features[4] }
         Row { f: homeMenu.features[9] }
+        Row { f: homeMenu.features[10] }
         Row { f: homeMenu.features[6] }
         Row { f: homeMenu.features[8]; visible: Insta360Service.present }
         Row { f: homeMenu.features[7] }

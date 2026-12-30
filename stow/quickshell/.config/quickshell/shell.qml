@@ -7,6 +7,7 @@ import qs.modules.osd
 import qs.modules.overlays
 import qs.modules.recorder
 import qs.modules.flasher
+import qs.modules.homechat
 import qs.modules.insta360
 import qs.modules.notifications
 import qs.services
@@ -61,6 +62,8 @@ Scope {
             LanDevices { screen: main.modelData }
 
             Transcripts { screen: main.modelData }
+
+            HomeChat { screen: main.modelData }
 
             RecorderMenu { screen: main.modelData }
 

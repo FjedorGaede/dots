@@ -47,7 +47,9 @@ Singleton {
         return ["ghostty", "--class=dots.floating", "--wait-after-command=true", "-e",
                 Quickshell.env("SHELL") || "sh", "-ic", command]
     }
-    function notify(summary, body) {
-        Quickshell.execDetached(["notify-send", "-a", "quickshell", summary, body])
+    // icon (optional): file path or icon theme name
+    function notify(summary, body, icon) {
+        Quickshell.execDetached(["notify-send", "-a", "quickshell"]
+            .concat(icon ? ["-i", icon] : [], ["--", summary, body]))
     }
 }
