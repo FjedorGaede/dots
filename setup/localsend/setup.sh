@@ -12,6 +12,9 @@
 #     request. "Require PIN" (Settings → Receive) limits that to people who
 #     know the PIN. Set by hand in the app: it's a secret, never in the repo.
 #
+# Also switches on /localsend in pi (receive into a session): the extension
+# stow/pi/.config/pi/agent/extensions/localsend.ts only loads with the app.
+#
 # Opt-in (not every machine needs it): a setup step, not an install script.
 # Idempotent — safe to re-run.
 #
