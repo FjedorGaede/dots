@@ -54,11 +54,9 @@ Never start them in the background (`&`, `setsid`, `nohup`). When running inside
 - Work continues there. Closing the old session is the user's call.
 
 ## Requesting tokens / secrets (herdr)
-When you need a token, API key, or secret from the user (plain file, `.env`, `sops`, etc.) and run inside herdr (`HERDR_ENV=1`):
-- Never ask the user to paste the secret into chat or edit the target file manually.
-- Open a focused split pane: `herdr pane split --current --direction right --cwd "$PWD" --focus`.
-- Run a silent prompt in that pane via `herdr pane run <pane_id> "..."` using `printf 'Enter <name>: '; IFS= read -rs val` (works in zsh and bash) that writes the value directly to the target (file, `.env`, `sops --set`, etc.) and closes the pane on success (`&& exit`).
-- Never echo the secret and never read it back via `herdr pane read`.
+When you need a token, API key, or secret from the user (plain file, `.env`, `sops`, or command stdin) and run inside herdr (`HERDR_ENV=1`):
+- Always call the `request_secret` tool (opens a focused split pane with hidden input and writes directly to the target).
+- Never ask the user to paste secrets into chat or edit the target file manually, and never read the secret back.
 
 ## Web tools
 - `get_search_content` after a multi-URL `fetch_content`: always pass `urlIndex` (or `url`), also with `findText`. Without it the call fails with "No URL specified".
