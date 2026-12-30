@@ -64,8 +64,8 @@ mode = "paste"            # "paste" (clipboard+Ctrl+V, GUI apps, keeps accents) 
 # ydotool delivers the paste keystroke on both.
 backend = "auto"
 restore_clipboard_delay_ms = 300
-# ydotool keycodes: Ctrl+Shift+V (works in terminals and most GUI apps).
-paste_keys = "29:1 42:1 47:1 47:0 42:0 29:0"
+# ydotool keycodes: Shift+Insert (universal clipboard paste across Qt, Chromium/SPAs, GTK, and Ghostty).
+paste_keys = "42:1 110:1 110:0 42:0"
 key_delay_ms = 25         # spacing between ydotool key events (so the held Ctrl registers)
 
 [ipc]

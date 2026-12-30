@@ -1,4 +1,5 @@
 keybind = shift+enter=text:\x1b\r
+keybind = shift+insert=paste_from_clipboard
 
 # wal colors (rendered by dots theme; ? = fine if missing before the first run)
 config-file = ?~/.cache/wal/colors-ghostty

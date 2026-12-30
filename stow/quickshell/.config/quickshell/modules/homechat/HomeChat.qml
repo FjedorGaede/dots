@@ -325,6 +325,14 @@ ModalOverlay {
                 font { family: Theme.fontFamily; pixelSize: Theme.fontSize.base }
                 background: Rectangle { color: Theme.hoverOverlay; radius: Theme.radius.sm }
                 onAccepted: HomeChatService.answer({ value: text })
+                Keys.onPressed: event => {
+                    const shift = event.modifiers & Qt.ShiftModifier;
+                    const ctrl = event.modifiers & Qt.ControlModifier;
+                    if (shift && (event.key === Qt.Key_Insert || (ctrl && event.key === Qt.Key_V))) {
+                        paste();
+                        event.accepted = true;
+                    }
+                }
             }
 
             Flow {
@@ -397,6 +405,8 @@ ModalOverlay {
                         HomeChatService.abort();
                     else if (ctrl && event.key === Qt.Key_T)
                         HomeChatService.openInTerminal();
+                    else if ((event.modifiers & Qt.ShiftModifier) && (event.key === Qt.Key_Insert || (ctrl && event.key === Qt.Key_V)))
+                        paste();
                     else
                         return;
                     event.accepted = true;
