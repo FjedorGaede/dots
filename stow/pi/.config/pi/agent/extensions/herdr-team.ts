@@ -18,7 +18,28 @@ export default function herdrTeam(pi: ExtensionAPI) {
 	pi.registerFlag("orchestrator", { description: "Start as orchestrator: delegate work to agents in own worktrees", type: "boolean", default: false });
 	if (process.env.HERDR_ENV !== "1") return;
 	const self = process.env.HERDR_PANE_ID ?? "";
-	const parent = process.env.PI_PARENT_AGENT; // set for spawned children
+	// Set for spawned children. The env only lasts until herdr restarts (it restores panes and
+	// sessions without it), so a child also keeps it in a file per pane. cwd guards against a
+	// reused pane id.
+	const PARENTS = join(homedir(), ".cache/pi-herdr/parents");
+	const parentFile = join(PARENTS, `${self.replace(/[^\w-]/g, "_")}.json`);
+	const origin = loadOrigin();
+	const { parent, name: selfName } = origin;
+	function loadOrigin(): { parent?: string; key?: string; name?: string } {
+		const { PI_PARENT_AGENT: parent, PI_PARENT_TREE_KEY: key, PI_AGENT_NAME: name } = process.env;
+		if (parent) {
+			try {
+				mkdirSync(PARENTS, { recursive: true });
+				writeFileSync(parentFile, JSON.stringify({ parent, key, name, cwd: process.cwd() }));
+			} catch { /* only costs the tree after a restart */ }
+			return { parent, key, name };
+		}
+		try {
+			const saved = JSON.parse(readFileSync(parentFile, "utf8"));
+			if (saved.cwd === process.cwd()) return saved;
+		} catch { /* not a spawned agent */ }
+		return {};
+	}
 	// Names this session created; only these may be closed. workspace is set for worktree agents.
 	const spawned = new Map<string, { tab?: string; workspace?: string; path?: string }>();
 
@@ -51,7 +72,7 @@ export default function herdrTeam(pi: ExtensionAPI) {
 	// [ui.sidebar.agents] in herdr's config.toml) and $tree_key (path of padded pane ids), and the
 	// panel is sorted by that key, so children land right below their parent across workspaces.
 	const padId = (pane: string) => pane.split(":").map((s) => s.padStart(6, "0")).join(":");
-	const parentKey = process.env.PI_PARENT_TREE_KEY || (parent ? padId(parent) : "");
+	const parentKey = origin.key || (parent ? padId(parent) : "");
 	const treeKey = parentKey ? `${parentKey}/${padId(self)}` : padId(self);
 	async function reportTree() {
 		if (!self) return;
@@ -241,7 +262,7 @@ export default function herdrTeam(pi: ExtensionAPI) {
 			const a = await herdr(["agent", "get", target]);
 			const pane = a.result?.agent?.pane_id;
 			if (!pane) throw new Error(`Agent "${p.target ?? "parent"}" not found.`);
-			const from = process.env.PI_AGENT_NAME ? `"${process.env.PI_AGENT_NAME}"` : `main (${await where(self)})`;
+			const from = selfName ? `"${selfName}"` : `main (${await where(self)})`;
 			appendFileSync(inboxFile(pane), JSON.stringify({ from, text: p.message, at: Date.now() }) + "\n");
 			return `Sent to ${p.target?.trim() ? `"${p.target}"` : "parent"}.`;
 		}),
