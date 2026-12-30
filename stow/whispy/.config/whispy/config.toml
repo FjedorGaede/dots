@@ -80,7 +80,7 @@ state_max_hz = 20         # cap state.json writes while recording
 vocabulary = []
 # Auto-fix recurring mistakes (case-insensitive, whole-word), e.g.:
 # corrections = { "wisper" = "whisper", "hyperland" = "Hyprland" }
-corrections = { "superbase" = "Supabase", "config.hommel" = "config.toml", "config.tommel" = "config.toml" }
+corrections = { "superbase" = "Supabase", "config.hommel" = "config.toml", "config.tommel" = "config.toml", "pi roam" = "pyroom" }
 
 [snippets]
 # Text-expansion shortcuts. Placeholders: {{DATE}}, {{TIME}}, {{CLIPBOARD}}.
