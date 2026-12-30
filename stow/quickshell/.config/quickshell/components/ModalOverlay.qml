@@ -15,6 +15,8 @@ PanelWindow {
     // -1 → card sized to its content (home menu); > 0 → fixed card width,
     // content stretched to it (LAN devices: 660)
     property int cardWidth: -1
+    property int cardRadius: Theme.radius.xl
+    property color borderColor: Theme.foreground
     property int padding: 18
     property alias spacing: body.spacing
     default property alias content: body.data
@@ -53,9 +55,9 @@ PanelWindow {
 
         anchors.centerIn: parent
         color: Theme.background
-        radius: Theme.radius.xl
+        radius: root.cardRadius
 
-        border.color: Theme.foreground
+        border.color: root.borderColor
         border.width: 1
 
         // Absorb clicks on the card so they don't reach the backdrop closer.

@@ -5,10 +5,13 @@ import qs.components
 import qs.config
 import qs.services
 
-// "Usage" card in the Home menu: Anthropic limit windows + OpenRouter credits.
+// "Usage" card in the Home menu: Anthropic, OpenAI, OpenRouter, Antigravity.
 // Data: services/AiUsageService.qml.
 Rectangle {
     id: card
+
+    property real uiScale: 1.0
+    function s(px) { return Math.max(1, Math.round(px * uiScale)) }
 
     readonly property var a: AiUsageService.anthropic
     readonly property var oa: AiUsageService.openai
@@ -25,9 +28,11 @@ Rectangle {
 
     visible: hasA || hasOA || hasO || hasG || unknown.length > 0
     Layout.fillWidth: true
-    implicitHeight: col.implicitHeight + 24
-    radius: Theme.radius.lg
-    color: Theme.alpha(Theme.foreground, 0.04)
+    implicitHeight: col.implicitHeight + s(48)
+    radius: s(16)
+    color: Theme.alpha(Theme.foreground, 0.045)
+    border.width: 1
+    border.color: Theme.alpha(Theme.foreground, 0.11)
 
     function levelColor(p) {
         return p >= 90 ? Theme.error : p >= 70 ? Theme.warning : Theme.mainAccent
@@ -40,47 +45,47 @@ Rectangle {
         const s = (new Date(iso).getTime() - Date.now()) / 1000
         if (s <= 0) return "reset pending"
         const m = Math.floor(s / 60)
-        if (m >= 1440) return "resets in " + Math.floor(m / 1440) + "d " + Math.floor(m % 1440 / 60) + "h"
-        return "resets in " + Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m"
+        if (m >= 1440) return Math.floor(m / 1440) + "d " + Math.floor(m % 1440 / 60) + "h"
+        return Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m"
     }
 
     function money(v, cur) {
         return (cur === "EUR" ? "€" : "$") + v.toFixed(2)
     }
 
-    // One limit window: label, bar, percent, reset text
+    // One limit window: label + reset countdown, percent, progress bar
     component Window: ColumnLayout {
         id: w
         property string label
         property var win
+        property string subNote: ""
         visible: !!win && win.percent !== null
         Layout.fillWidth: true
-        spacing: 4
+        spacing: card.s(6)
 
         RowLayout {
             Layout.fillWidth: true
+            spacing: card.s(10)
             StyledText {
-                text: w.label
-                font.pixelSize: Theme.fontSize.md
+                readonly property string suffix: w.subNote !== ""
+                    ? " · " + w.subNote
+                    : (!!w.win && !!w.win.resetsAt ? " · " + card.resetText(w.win.resetsAt) : "")
+                text: w.label + suffix
+                color: Theme.dimForeground
+                font.pixelSize: card.s(14)
                 Layout.fillWidth: true
                 elide: Text.ElideRight
             }
             StyledText {
-                visible: !!w.win && !!w.win.resetsAt
-                horizontalAlignment: Text.AlignRight
-                text: w.win ? card.resetText(w.win.resetsAt) : ""
-                color: Theme.dimForeground
-                font.pixelSize: Theme.fontSize.sm
-            }
-            StyledText {
                 text: w.win ? Math.round(w.win.percent) + "%" : ""
                 color: w.win ? card.levelColor(w.win.percent) : Theme.foreground
-                font.pixelSize: Theme.fontSize.md
+                font.pixelSize: card.s(15)
+                font.bold: true
             }
         }
         ProgressBar {
             Layout.fillWidth: true
-            height: 6
+            height: card.s(9)
             backgroundColor: Theme.alpha(Theme.foreground, 0.12)
             fillColor: w.win ? card.levelColor(w.win.percent) : Theme.mainAccent
             percent: w.win ? Math.round(w.win.percent) : 0
@@ -90,49 +95,74 @@ Rectangle {
     component Title: RowLayout {
         property string text
         property string note
+        property color noteColor: Theme.dimForeground
         Layout.fillWidth: true
+        spacing: card.s(10)
         StyledText {
             text: parent.text
-            font.pixelSize: Theme.fontSize.lg
+            font.pixelSize: card.s(17)
             font.bold: true
         }
         StyledText {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignRight
+            elide: Text.ElideRight
             text: parent.note
-            color: Theme.dimForeground
-            font.pixelSize: Theme.fontSize.sm
+            color: parent.noteColor
+            font.pixelSize: card.s(13)
         }
+    }
+
+    component Sep: Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: 1
+        color: Theme.alpha(Theme.foreground, 0.11)
     }
 
     ColumnLayout {
         id: col
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 8
+        anchors.margins: card.s(24)
+        spacing: card.s(14)
+
+        // ── Header ──
+        RowLayout {
+            Layout.fillWidth: true
+            StyledText {
+                text: "AI Usage"
+                font.pixelSize: card.s(20)
+                font.bold: true
+                Layout.fillWidth: true
+            }
+            GhostButton {
+                text: "↻"
+                textSize: card.s(17)
+                implicitHeight: card.s(34)
+                idleColor: Theme.alpha(Theme.foreground, 0.07)
+                exclusiveGrab: true
+                enabled: !AiUsageService.loading
+                onClicked: AiUsageService.refresh(true)
+            }
+        }
 
         // ── Anthropic ──
         Title {
             visible: card.hasA
             text: "Anthropic"
             note: card.a.ok === false ? card.a.error
-                : AiUsageService.loading ? "updating…" : ""
+                : AiUsageService.loading ? "updating…"
+                : (card.a.ok === true && !!card.a.extra
+                   ? "Extra " + card.money(card.a.extra.used, card.a.extra.currency)
+                     + " / " + card.money(card.a.extra.limit, card.a.extra.currency)
+                   : "")
+            noteColor: card.a.ok === false ? Theme.warning : Theme.dimForeground
         }
-        Window { label: "Session (5h)"; win: card.a.ok ? card.a.session : null }
-        Window { label: "Week";         win: card.a.ok ? card.a.weekly : null }
+        Window { label: "Session (5h)";  win: card.a.ok ? card.a.session : null }
+        Window { label: "Week";          win: card.a.ok ? card.a.weekly : null }
         Window { label: "Week · Sonnet"; win: card.a.ok ? card.a.sonnet : null }
         Window { label: "Week · Opus";   win: card.a.ok ? card.a.opus : null }
-        StyledText {
-            visible: card.a.ok === true && !!card.a.extra
-            text: card.a.extra
-                ? "Extra usage  " + card.money(card.a.extra.used, card.a.extra.currency)
-                  + " / " + card.money(card.a.extra.limit, card.a.extra.currency)
-                : ""
-            color: Theme.dimForeground
-            font.pixelSize: Theme.fontSize.sm
-        }
 
-        Divider { visible: card.hasA && card.hasOA; Layout.fillWidth: true }
+        Sep { visible: card.hasA && card.hasOA }
 
         // ── OpenAI (Codex) ──
         Title {
@@ -140,11 +170,12 @@ Rectangle {
             text: "OpenAI"
             note: card.oa.ok === false ? card.oa.error
                 : AiUsageService.loading ? "updating…" : ""
+            noteColor: card.oa.ok === false ? Theme.warning : Theme.dimForeground
         }
         Window { label: "Session (5h)"; win: card.oa.ok ? card.oa.session : null }
         Window { label: "Week";         win: card.oa.ok ? card.oa.weekly : null }
 
-        Divider { visible: (card.hasA || card.hasOA) && card.hasO; Layout.fillWidth: true }
+        Sep { visible: (card.hasA || card.hasOA) && card.hasO }
 
         // ── OpenRouter ──
         Title {
@@ -152,48 +183,25 @@ Rectangle {
             text: "OpenRouter"
             note: card.o.ok === false ? card.o.error
                 : card.o.ok ? card.money(card.o.remaining, "USD") + " left" : ""
+            noteColor: card.o.ok === false ? Theme.warning : Theme.dimForeground
         }
         Window {
             label: "Credits used"
+            subNote: card.o.ok ? "Today " + card.money(card.o.daily, "USD") : ""
             visible: card.o.ok === true
             win: card.o.ok ? { percent: card.o.total > 0 ? card.o.used / card.o.total * 100 : 0,
                                resetsAt: null } : null
         }
-        StyledText {
-            visible: card.o.ok === true
-            text: card.o.ok
-                ? "Today " + card.money(card.o.daily, "USD")
-                  + "  ·  Week " + card.money(card.o.weekly, "USD")
-                  + "  ·  Month " + card.money(card.o.monthly, "USD")
-                : ""
-            color: Theme.dimForeground
-            font.pixelSize: Theme.fontSize.sm
-        }
 
-        Divider { visible: (card.hasA || card.hasOA || card.hasO) && card.hasG; Layout.fillWidth: true }
+        Sep { visible: (card.hasA || card.hasOA || card.hasO) && card.hasG }
 
         // ── Antigravity (agy /usage) ──
-        RowLayout {
+        Title {
             visible: card.hasG
-            Layout.fillWidth: true
-            StyledText {
-                text: "Antigravity"
-                font.pixelSize: Theme.fontSize.lg
-                font.bold: true
-            }
-            StyledText {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignRight
-                text: card.g.ok === false ? card.g.error
-                    : AiUsageService.loading ? "updating…" : ""
-                color: card.g.ok === false ? Theme.warning : Theme.dimForeground
-                font.pixelSize: Theme.fontSize.sm
-            }
-            GhostButton {
-                text: "↻"
-                enabled: !AiUsageService.loading
-                onClicked: AiUsageService.refresh(true)
-            }
+            text: "Antigravity"
+            note: card.g.ok === false ? card.g.error
+                : AiUsageService.loading ? "updating…" : ""
+            noteColor: card.g.ok === false ? Theme.warning : Theme.dimForeground
         }
         Repeater {
             model: card.g.ok === true && card.g.windows ? card.g.windows : []
@@ -208,23 +216,26 @@ Rectangle {
         Rectangle {
             visible: card.unknown.length > 0
             Layout.fillWidth: true
-            implicitHeight: warn.implicitHeight + 16
+            implicitHeight: warn.implicitHeight + 14
             radius: Theme.radius.md
-            color: Theme.alpha(Theme.warning, 0.18)
+            color: Theme.alpha(Theme.warning, 0.16)
             border.width: 1
-            border.color: Theme.alpha(Theme.warning, 0.6)
+            border.color: Theme.alpha(Theme.warning, 0.5)
 
             StyledText {
                 id: warn
                 anchors.fill: parent
-                anchors.margins: 8
+                anchors.margins: card.s(11)
                 wrapMode: Text.WordWrap
                 color: Theme.warning
-                font.pixelSize: Theme.fontSize.sm
+                font.pixelSize: card.s(13)
                 text: "Unknown provider" + (card.unknown.length > 1 ? "s" : "") + ": "
                     + card.unknown.join(", ")
                     + " — no usage support yet (scripts/ai-usage.py)"
             }
         }
+
+        // Keep content top-aligned when card stretches to match the left column
+        Item { Layout.fillHeight: true }
     }
 }
