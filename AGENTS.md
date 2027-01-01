@@ -80,6 +80,13 @@ category file). Never hand-edit `packages/*/packages.txt` to bypass the CLI.
 7. gum 2.0 quirks: `choose` uses `--header` (not `--prompt`); `x` toggles in
    multi-select (space does not); `--selected` takes a comma-separated value.
 
+## Machine-local Hyprland settings
+
+Settings for one machine only go into `~/.local/state/hypr/local.lua` (not in
+git). `hyprland.lua` loads it last, so it wins. Never put such a file into
+`~/.config/hypr/` — that is a symlink into this repo. Binds stack instead of
+replacing each other: `hl.unbind(...)` first to override one.
+
 ## Apps (self-contained shell features)
 
 User-facing shell features are built as **apps**: feature folder
