@@ -9,7 +9,7 @@ Singleton {
 
     // Prefer whichever player is actually playing. If none is playing (e.g.
     // you paused a YouTube video), keep controlling the LAST player that was
-    // playing instead of some arbitrary first player (like Spotify).
+    // playing instead of some arbitrary first player (like Feishin).
     property var lastPlaying: null
 
     readonly property var activePlayer: {

@@ -124,13 +124,13 @@ hl.window_rule({
     workspace = "special:calculator",
 })
 
--- ── SPOTIFY (Special workspace) ───────────────────────
+-- ── FEISHIN (Special workspace) ───────────────────────
 hl.window_rule({
-    match     = { initial_class = "Spotify" },
+    match     = { class = "feishin" },
     float     = true,
     center    = true,
-    size      = relative_size(0.8, "Spotify"),
-    workspace = "special:spotify",
+    size      = relative_size(0.8, "feishin"),
+    workspace = "special:feishin",
 })
 
 -- ── TELEGRAM (Special workspace) ──────────────────────
