@@ -76,7 +76,7 @@ wallpaper1 = os.getenv("HOME") .. "/.config/hypr/wallpapers/DSD-Universe.png"
 
 -- Programs
 terminal     = "ghostty"
-fileManager  = terminal .. " --confirm-close-surface=false -e yazi"
+fileManager  = "nautilus --new-window"
 browser      = "vivaldi-stable"
 menu         = "walker"
 

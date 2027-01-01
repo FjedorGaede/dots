@@ -36,7 +36,7 @@ if [ ! -e "$HOME/.local/bin/nvim" ] && [ -x "$BOB_BIN/nvim" ]; then
     echo "linked $HOME/.local/bin/nvim -> $BOB_BIN/nvim"
 fi
 
-# Default app for text files (instead of micro). Like yazi's entry: our own
+# Default app for text files (instead of micro). Our own
 # .desktop that opens nvim inside ghostty — Terminal=true entries most
 # launchers can't resolve to ghostty.
 APPS_DIR="$HOME/.local/share/applications"

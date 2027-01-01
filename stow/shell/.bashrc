@@ -20,5 +20,4 @@ bind -x '"\C-p": "custom-commands"'  # Ctrl+P: command palette
 bind -r '"\C-g"'
 bind '"\C-g": "tmux-reattach.sh\n"'  # Ctrl+G: reattach to tmux session
 bind '"\C-f": "tmux-sessionizer.sh\n"'  # Ctrl+F: open tmux sessionizer
-bind '"\C-e": "y\n"'  # Ctrl+E: open yazi file manager
 export PATH="$HOME/.node_modules/bin:$PATH"

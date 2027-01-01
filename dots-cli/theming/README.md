@@ -17,8 +17,7 @@ theming/
 │   ├── pi.sh
 │   ├── quickshell.sh
 │   ├── starship.sh
-│   ├── walker.sh
-│   └── yazi.sh
+│   └── walker.sh
 └── README.md
 ```
 
@@ -39,7 +38,7 @@ from a hex value in its own config:
    the theme.
 
 **Rule for app configs:** use wal colors or the accent, never hard-coded hex.
-Terminal apps (yazi, herdr, …) use the named ANSI colors (`magenta`,
+Terminal apps (herdr, …) use the named ANSI colors (`magenta`,
 `darkgray`, …) — those are wal's slots because ghostty takes its palette from
 wal. The only exception is generated files (adapters may write hex).
 
@@ -68,7 +67,6 @@ dark unless `-l` is given. Both variants share one line in `accents`.
 | hyprland | template `colors-hyprland.conf`, parsed by `shared.lua` | `shared.lua` reads `~/.cache/wal/accent` → global `accent` (active border) | `hyprland.sh`: `hyprctl reload` |
 | quickshell | `Theme.qml` watches `colors.json` | `Theme.qml` watches `~/.cache/wal/accent` → `Theme.mainAccent` (falls back to `color5`) | `quickshell.sh`: restart |
 | hyprlock | — | via quickshell: `~/.cache/quickshell-theme/hyprlock.conf` (`$qs_accent`) | — |
-| yazi | preset theme = ANSI colors → via ghostty | generated `wal` flavor (`theme.toml` selects it) | `yazi.sh`: renders `~/.cache/wal/yazi-flavor/flavor.toml`, links it to `~/.config/yazi/flavors/wal.yazi` |
 | pi | generated `wal` theme (`settings.json` selects it): wal colors as hex, tinted backgrounds blended over the wal bg | accent, title/heading/border colors | `pi.sh`: renders `$PI_CODING_AGENT_DIR/themes/wal.json` (real dir, not stowed → never in the repo); pi hot-reloads it, no restart |
 | feishin | generated `wal` theme (selected once in its settings): bg, fg, state colors, blended surfaces | `primary` | `feishin.sh`: renders `~/.config/feishin/Themes/wal.json` (not stowed → never in the repo); feishin watches the folder, no restart |
 | herdr | `theme.name = "terminal"` = ANSI colors → via ghostty | **none on purpose** — herdr can't read files, only hex/named colors in `config.toml` | — (follows ghostty) |
@@ -107,10 +105,6 @@ quickshell's `config/overrides.json` still exists for `highlight` (`"colorN"`
 - **Hyprland reload re-reads modules only because `hyprland.lua` clears
   `package.loaded`** before each `require` — the Lua state survives
   `hyprctl reload`.
-- **yazi only applies flavors in a real terminal.** It picks the dark/light
-  flavor from the terminal's reported background; under `script` (no
-  terminal answering) the flavor is silently skipped. Test in ghostty.
-  Running yazi instances only pick up a new accent on restart.
 - **herdr has no row-text color**, so a strong `active_row_bg` (e.g. the
   accent) makes the light text unreadable — it uses `darkgray` (color8).
 - **`quickshell.sh` can leave extra instances** (multiple bars): `qs kill`
