@@ -10,6 +10,7 @@ theming/
 ├── apply-theme.sh   # the engine: wal + accent + adapters + notify — owns the code
 ├── accents          # main accent per theme — single source of truth
 ├── adapters/        # one script per app that must react to a theme change
+│   ├── feishin.sh
 │   ├── ghostty.sh
 │   ├── hyprland.sh
 │   ├── icon-transcripts.sh
@@ -69,6 +70,7 @@ dark unless `-l` is given. Both variants share one line in `accents`.
 | hyprlock | — | via quickshell: `~/.cache/quickshell-theme/hyprlock.conf` (`$qs_accent`) | — |
 | yazi | preset theme = ANSI colors → via ghostty | generated `wal` flavor (`theme.toml` selects it) | `yazi.sh`: renders `~/.cache/wal/yazi-flavor/flavor.toml`, links it to `~/.config/yazi/flavors/wal.yazi` |
 | pi | generated `wal` theme (`settings.json` selects it): wal colors as hex, tinted backgrounds blended over the wal bg | accent, title/heading/border colors | `pi.sh`: renders `$PI_CODING_AGENT_DIR/themes/wal.json` (real dir, not stowed → never in the repo); pi hot-reloads it, no restart |
+| feishin | generated `wal` theme (selected once in its settings): bg, fg, state colors, blended surfaces | `primary` | `feishin.sh`: renders `~/.config/feishin/Themes/wal.json` (not stowed → never in the repo); feishin watches the folder, no restart |
 | herdr | `theme.name = "terminal"` = ANSI colors → via ghostty | **none on purpose** — herdr can't read files, only hex/named colors in `config.toml` | — (follows ghostty) |
 | shell / fzf | `.commonshellrc` sources `colors.sh` | — | — |
 | starship | named ANSI colors in `stow/tools/.config/starship.toml` | `accent` from a `[palettes.wal]` table | `starship.sh`: renders `~/.cache/wal/starship.toml` (`palette = "wal"` + base + palette); `.commonshellrc` sets `STARSHIP_CONFIG` to it. Applies on the next prompt |
