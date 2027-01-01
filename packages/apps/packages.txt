@@ -12,3 +12,4 @@ aur:slack-desktop
 aur:microsoft-edge-stable-bin
 aur:teams-for-linux
 aur:solidcraft-bin
+feishin
