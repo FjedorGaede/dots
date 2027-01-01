@@ -26,7 +26,6 @@ thefuck
 networkmanager
 bluez-utils
 wireguard-tools
-yazi
 tree
 xdg-terminal-exec
 7zip
