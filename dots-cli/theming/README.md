@@ -12,6 +12,7 @@ theming/
 ├── adapters/        # one script per app that must react to a theme change
 │   ├── feishin.sh
 │   ├── ghostty.sh
+│   ├── gtk.sh
 │   ├── hyprland.sh
 │   ├── icon-transcripts.sh
 │   ├── pi.sh
@@ -69,6 +70,7 @@ dark unless `-l` is given. Both variants share one line in `accents`.
 | hyprlock | — | via quickshell: `~/.cache/quickshell-theme/hyprlock.conf` (`$qs_accent`) | — |
 | pi | generated `wal` theme (`settings.json` selects it): wal colors as hex, tinted backgrounds blended over the wal bg | accent, title/heading/border colors | `pi.sh`: renders `$PI_CODING_AGENT_DIR/themes/wal.json` (real dir, not stowed → never in the repo); pi hot-reloads it, no restart |
 | feishin | generated `wal` theme (selected once in its settings): bg, fg, state colors, blended surfaces | `primary` | `feishin.sh`: renders `~/.config/feishin/Themes/wal.json` (not stowed → never in the repo); feishin watches the folder, no restart |
+| nautilus + other libadwaita apps (satty, ghostty's own UI) | generated named colors: bg, fg, state colors, blended surfaces | `accent_*` | `gtk.sh`: renders `~/.cache/wal/gtk-4.css`, links it to `~/.config/gtk-4.0/gtk.css`. Apps pick it up when reopened |
 | herdr | `theme.name = "terminal"` = ANSI colors → via ghostty | **none on purpose** — herdr can't read files, only hex/named colors in `config.toml` | — (follows ghostty) |
 | shell / fzf | `.commonshellrc` sources `colors.sh` | — | — |
 | starship | named ANSI colors in `stow/tools/.config/starship.toml` | `accent` from a `[palettes.wal]` table | `starship.sh`: renders `~/.cache/wal/starship.toml` (`palette = "wal"` + base + palette); `.commonshellrc` sets `STARSHIP_CONFIG` to it. Applies on the next prompt |
