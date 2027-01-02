@@ -36,6 +36,8 @@ Singleton {
     readonly property string recordings: root.home + "/Videos/Recordings"
     // Recorder setup (mode, audio, camera) + webcam bubble size/position (RecorderService)
     readonly property string recorderState: root.cache + "/quickshell/recorder.json"
+    // Voice thoughts: one folder per recording (ThoughtsService, created on first use)
+    readonly property string thoughts: root.home + "/.local/share/thoughts"
     // Insta360 webcam: last AI mode + gimbal presets (Insta360Service)
     readonly property string insta360State: root.cache + "/quickshell/insta360.json"
 

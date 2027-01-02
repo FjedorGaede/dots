@@ -77,6 +77,8 @@ Singleton {
             Apps.notify("Stay awake", "Suspend skipped — stay-awake is on");
             return;
         }
+        // Talking without touching the keyboard is not idle
+        if (ThoughtsService.phase === "recording") return;
         Quickshell.execDetached(root.suspendCmd);
     }
 

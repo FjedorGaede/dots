@@ -62,7 +62,11 @@ hl.bind("F9",                       hl.dsp.exec_cmd("whispy-client start --workf
 hl.bind("F9",                       hl.dsp.exec_cmd("whispy-client stop"), { release = true })
 hl.bind("SUPER + CTRL + X",         hl.dsp.exec_cmd("whispy-client toggle --workflow fuzzy"))
 hl.bind("SUPER + CTRL + SHIFT + X", hl.dsp.exec_cmd("whispy-client cancel"))
--- Dictation history: search + copy (quickshell modules/overlays/Transcripts.qml)
+-- Thoughts: open-ended recording, transcript afterwards (start/stop; quickshell
+-- modules/thoughts/README.md)
+bindMain("F9", hl.dsp.exec_cmd("qs ipc call thoughts toggle"))
+-- Transcript history (dictation + thoughts): search + copy (quickshell
+-- modules/overlays/Transcripts.qml)
 bindMainShift("X", hl.dsp.exec_cmd("qs ipc call transcripts toggle"))
 
 -- ── FOCUS (vim-style) ─────────────────────────────────

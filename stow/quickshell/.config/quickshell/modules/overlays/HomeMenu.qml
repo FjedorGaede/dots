@@ -89,6 +89,12 @@ ModalOverlay {
         PanelService.open("insta360");
     }
 
+    // Starts a voice thought / stops it; the bar widget is the feedback
+    function thoughtsAction() {
+        PanelService.close("home");
+        ThoughtsService.toggle();
+    }
+
     function openTranscripts() {
         PanelService.close("home");
         PanelService.open("transcripts");
@@ -154,6 +160,12 @@ ModalOverlay {
               on: RecorderService.active,
               status: RecorderService.active ? "Stop" : "Start",
               color: Theme.red },
+            { key: "thoughts", short: "Thoughts", icon: "\uF0EB",
+              on: ThoughtsService.active || ThoughtsService.transcribing,
+              status: ThoughtsService.active ? "Stop · " + ThoughtsService.formatElapsed(ThoughtsService.elapsed)
+                    : !ThoughtsService.installed ? "Install"
+                    : ThoughtsService.transcribing ? "Transcribing" : "Start talking",
+              color: Theme.yellow },
             { key: "transcripts", short: "Transcripts", icon: "\uF130",
               on: false, status: "Open", color: Theme.mainAccent },
             { key: "homechat", short: "Home chat", icon: "\uF015",
@@ -194,6 +206,7 @@ ModalOverlay {
         case "flash":       openFlasher(); break
         case "setup":       openSetup(); break
         case "webcam":      openWebcam(); break
+        case "thoughts":    thoughtsAction(); break
         case "transcripts": openTranscripts(); break
         case "homechat":    openHomeChat(); break
         }

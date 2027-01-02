@@ -9,8 +9,10 @@ import qs.components
 import qs.config
 import qs.services
 
-// Dictation history — centered overlay card like the network device list.
-// Lists whispy's accepted transcripts, newest first; Enter / click copies.
+// Transcript history — centered overlay card like the network device list.
+// Lists whispy's accepted dictations and the recorded thoughts
+// (modules/thoughts), newest first; Enter / click copies. Tab / the chips
+// filter by kind.
 // Left: the list (two lines each), right: full text of the selected one.
 //
 // Search: every typed word must occur in the text (any order, any case), typos
@@ -24,11 +26,35 @@ ModalOverlay {
 
     visible: PanelService.isOpen("transcripts")
 
-    // [{ text, lower, words, line, stamp }], newest first
-    property var entries: []
+    // [{ kind, time, text, lower, words, line, stamp }], oldest first
+    property var dictations: []
+    property var thoughts: []
+
+    readonly property var kinds: [
+        { key: "all", label: "All" },
+        { key: "dictation", label: "Dictation" },
+        { key: "thought", label: "Thoughts" },
+    ]
+    property string kind: "all"
+
+    // What the filter shows, newest first
+    readonly property var entries:
+        (root.kind === "dictation" ? root.dictations.slice()
+            : root.kind === "thought" ? root.thoughts.slice()
+            : root.dictations.concat(root.thoughts)).sort((a, b) => b.time - a.time)
+
     // Every distinct word in the history: typos are checked once per word
     // instead of once per transcript
-    property var vocabulary: []
+    readonly property var vocabulary: {
+        const all = new Set();
+        for (const e of root.entries) e.words.forEach(w => all.add(w));
+        return Array.from(all);
+    }
+
+    function cycleKind(step) {
+        const i = root.kinds.findIndex(k => k.key === root.kind);
+        root.kind = root.kinds[(i + step + root.kinds.length) % root.kinds.length].key;
+    }
 
     readonly property var words:
         searchField.text.toLowerCase().split(/\s+/).filter(w => w)
@@ -101,14 +127,14 @@ ModalOverlay {
             list.positionViewAtBeginning();
             searchField.forceActiveFocus();
             log.reload();
+            thoughtsProc.running = true;
         }
     }
 
     onCloseRequested: PanelService.close("transcripts")
 
-    function parse(raw) {
+    function parse(raw, kind) {
         const out = [];
-        const vocabulary = new Set();
         for (const line of raw.split("\n")) {
             if (!line) continue;
             let t;
@@ -117,19 +143,18 @@ ModalOverlay {
             } catch (e) {
                 continue; // half-written last line
             }
-            if (!t.accepted || !t.text) continue;
-            const words = Array.from(new Set(Fuzzy.wordsOf(t.text)));
-            words.forEach(w => vocabulary.add(w));
+            if (t.accepted === false || !t.text) continue;
             out.push({
+                kind: kind,
+                time: t.timestamp,
                 text: t.text,
                 lower: t.text.toLowerCase(),
-                words: words,
+                words: Array.from(new Set(Fuzzy.wordsOf(t.text))),
                 line: t.text.replace(/\s+/g, " ").trim(),
                 stamp: Qt.formatDateTime(new Date(t.timestamp * 1000), "dd.MM. - HH:mm")
             });
         }
-        root.vocabulary = Array.from(vocabulary);
-        root.entries = out.reverse();
+        return out;
     }
 
     function copy(entry) {
@@ -153,7 +178,15 @@ ModalOverlay {
         id: log
         path: Quickshell.env("HOME") + "/.local/state/whispy/transcripts.jsonl"
         printErrors: false   // missing until the first dictation
-        onLoaded: root.parse(text())
+        onLoaded: root.dictations = root.parse(text(), "dictation")
+    }
+
+    Process {
+        id: thoughtsProc
+        command: ["python3", ThoughtsService.script, "list", Paths.thoughts]
+        stdout: StdioCollector {
+            onStreamFinished: root.thoughts = root.parse(this.text, "thought")
+        }
     }
 
     cardWidth: Math.min(1100, root.width - 80)
@@ -195,6 +228,37 @@ ModalOverlay {
         }
 
         Item { Layout.fillWidth: true }
+
+        Repeater {
+            model: root.kinds
+            delegate: Rectangle {
+                id: chip
+                required property var modelData
+                readonly property bool current: root.kind === modelData.key
+
+                implicitWidth: chipLabel.implicitWidth + 20
+                implicitHeight: 26
+                radius: Theme.radius.md
+                color: current ? Theme.mainAccentSubtle
+                     : chipMouse.containsMouse ? Theme.hoverOverlay : "transparent"
+
+                StyledText {
+                    id: chipLabel
+                    anchors.centerIn: parent
+                    text: chip.modelData.label
+                    color: chip.current ? Theme.mainAccent : Theme.dimForeground
+                    font.pixelSize: Theme.fontSize.md
+                }
+
+                MouseArea {
+                    id: chipMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.kind = chip.modelData.key
+                }
+            }
+        }
     }
 
     // ── Search ──
@@ -222,6 +286,10 @@ ModalOverlay {
                     PanelService.close("transcripts");
                 else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                     root.copy(root.filtered[list.currentIndex]);
+                else if (event.key === Qt.Key_Tab)
+                    root.cycleKind(1);
+                else if (event.key === Qt.Key_Backtab)
+                    root.cycleKind(-1);
                 else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J))
                     root.move(1);
                 else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K))
@@ -322,7 +390,8 @@ ModalOverlay {
                     }
 
                     StyledText {
-                        text: row.modelData.stamp
+                        // lightbulb = a recorded thought
+                        text: (row.modelData.kind === "thought" ? "\uF0EB  " : "") + row.modelData.stamp
                         color: Theme.dimForeground
                         font.pixelSize: Theme.fontSize.sm
                     }
@@ -374,7 +443,7 @@ ModalOverlay {
 
     // ── Footer ──
     StyledText {
-        text: "↑↓ select · Ctrl+D/U scroll text · Enter or click copies · Esc to close"
+        text: "↑↓ select · Tab filter · Ctrl+D/U scroll text · Enter or click copies · Esc to close"
         color: Theme.dimForeground
         font.pixelSize: Theme.fontSize.sm
     }
